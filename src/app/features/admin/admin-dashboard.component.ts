@@ -9,7 +9,7 @@ import {RingComponent} from '../../core/ring.component';
 import {CountUpDirective} from '../../core/count-up.directive';
 import {DOC_TYPES,LEVELS,REPORT_REASONS,ROLES,STATUS,SUBJECTS,label,statusClass} from '../../core/labels';
 
-type Tab='overview'|'billing'|'certification'|'users'|'teachers'|'documents'|'schools'|'jobs'|'bookings'|'payments'|'reviews'|'audit';
+type Tab='overview'|'rights'|'billing'|'certification'|'users'|'teachers'|'documents'|'schools'|'jobs'|'bookings'|'payments'|'reviews'|'quality'|'audit';
 interface TabState{items:any[];page:number;totalPages:number;total:number;loading:boolean}
 
 const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/v1/admin/teachers',documents:'/api/v1/admin/documents',
@@ -20,18 +20,24 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
  standalone:true,
  imports:[CommonModule,FormsModule,RouterLink,IconComponent,RingComponent,CountUpDirective],
  template:`
- <section class="page admin-page">
-   <div class="hello-head">
-     <div><span class="hello-chip"><i class="live"></i>Centre de contrôle · comptes, vérification, paiements et modération</span>
-       <h1 class="hello">Bon retour,<br><span class="serif">{{auth.user?.firstName||'Admin'}}</span></h1></div>
-     <div class="dash-actions"><button type="button" class="pill dark" (click)="openCreate()"><app-icon name="user" [size]="16"/>Créer un compte</button><button type="button" class="pill" (click)="auth.logout()"><app-icon name="logout" [size]="16"/>Déconnexion</button></div>
+ <div class="admin-shell">
+  <nav class="side-nav" aria-label="Sections d’administration">
+   @for(g of groups;track g.label){
+    <h4>{{g.label}}</h4>
+    @for(t of g.tabs;track t.id){<button type="button" [class.active]="tab===t.id" (click)="go(t.id)"><app-icon [name]="t.icon" [size]="18"/>{{t.label}}@if(t.id==='documents'&&stats?.pendingDocuments){<b class="tab-badge">{{stats.pendingDocuments}}</b>}</button>}
+   }
+  </nav>
+  <section class="admin-page">
+   <div class="admin-top">
+    <div><h1>{{tabLabel()}}</h1><p>{{tabHint()}}</p></div>
+    <div class="dash-actions"><button type="button" class="btn" (click)="openCreate()"><app-icon name="user" [size]="16"/>Créer un compte</button></div>
    </div>
-
    @if(flash){<p class="success" role="status">{{flash}}</p>}
    @if(error){<p class="error" role="alert">{{error}}</p>}
    @if(stats && !stats.mailEnabled){<p class="notice"><app-icon name="message" [size]="18"/> E-mails désactivés (MAIL_HOST non configuré sur Render) : les liens « mot de passe oublié » ne partent pas par e-mail. Utilisez « Lien de réinitialisation » pour les transmettre par WhatsApp ou SMS.</p>}
 
-   @if(stats){
+
+   @if(tab==='overview'&&stats){
    <div class="stats modern-stats admin-stats">
      <div><span class="stat-icon"><app-icon name="users" [size]="22"/></span><small>Utilisateurs</small><strong [countUp]="stats.users"></strong><span>{{stats.activeUsers|number}} actifs · {{stats.parents|number}} parents</span></div>
      <div><span class="stat-icon"><app-icon name="cap" [size]="22"/></span><small>Enseignants</small><strong [countUp]="stats.teachers"></strong><span>{{stats.teachersPublic|number}} visibles · {{stats.pendingTeachers|number}} à vérifier</span></div>
@@ -42,23 +48,55 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    </div>
    }
 
-   <nav class="admin-tabs" aria-label="Sections d’administration">
-     @for(t of tabs;track t.id){<button [class.active]="tab===t.id" (click)="go(t.id)"><app-icon [name]="t.icon" [size]="16"/>{{t.label}}@if(t.id==='documents'&&stats?.pendingDocuments){<b class="tab-badge">{{stats.pendingDocuments}}</b>}</button>}
-   </nav>
 
-   <!-- ============ OVERVIEW ============ -->
+   @if(tab==='quality'){
+    <div class="panel">
+     <div class="section-row"><div><h2 style="margin:0">Qualité par enseignant</h2><p class="hint" style="margin:4px 0 0">Classés de la note la plus basse à la plus haute. « À accompagner » : sous le seuil de suspension ({{(qualityThreshold||3.5).toString().replace('.',',')}}/5). « À surveiller » : sous 4/5.</p></div>
+      <div class="seg small">@for(f of qualityFilters;track f.id){<button type="button" [class.active]="qualityFilter===f.id" (click)="qualityFilter=f.id">{{f.label}} ({{qualityCount(f.id)}})</button>}</div></div>
+     @if(qualityLoading){<div class="skel" style="height:120px;margin-top:16px"></div>}
+     @else{
+     <div class="table-wrap"><table class="rights quality-table">
+      <thead><tr><th>Enseignant</th><th>Avis</th><th>Globale</th><th>Explications</th><th>Ponctualité</th><th>Communication</th><th>Progrès</th><th>Recommandent</th><th>Statut</th></tr></thead>
+      <tbody>
+       @for(q of qualityRows();track q.teacherUserId){
+        <tr><td>@if(q.profileId){<a class="text-link" [routerLink]="['/enseignants',q.profileId]">{{q.name}}</a>}@else{{{q.name}}}<small class="muted" style="display:block">{{q.city||'—'}}</small></td><td>{{q.count}}</td>
+         <td><b>{{n(q.average)}}</b></td><td [class.low]="q.pedagogy<3.5">{{n(q.pedagogy)}}</td><td [class.low]="q.punctuality<3.5">{{n(q.punctuality)}}</td><td [class.low]="q.communication<3.5">{{n(q.communication)}}</td><td [class.low]="q.progress<3.5">{{n(q.progress)}}</td>
+         <td>{{q.recommendRate!=null?q.recommendRate+' %':'—'}}</td>
+         <td><span class="status" [class]="q.status==='A_ACCOMPAGNER'?'bad':q.status==='A_SURVEILLER'?'warn':'good'">{{q.status==='A_ACCOMPAGNER'?'À accompagner':q.status==='A_SURVEILLER'?'À surveiller':'Bon niveau'}}</span></td></tr>
+       } @empty {<tr><td colspan="9" class="muted">Aucun enseignant dans cette catégorie.</td></tr>}
+      </tbody></table></div>
+     <p class="hint" style="margin-top:12px">Les enseignants « à accompagner » voient dans leur espace le point à travailler et la formation correspondante. Pour un échange direct, écrivez-leur depuis la messagerie.</p>
+     }
+    </div>
+   }
+   @if(tab==='rights'){
+   <div class="panel">
+    <h2>Qui peut faire quoi</h2>
+    <p class="hint">Les droits sont appliqués par le serveur pour chaque type de compte. Chaque action d’un administrateur est inscrite dans le journal.</p>
+    <div style="overflow-x:auto"><table class="rights">
+     <tr><th>Action</th><th>Parent ou élève</th><th>Enseignant</th><th>École</th><th>Administrateur</th></tr>
+     @for(r of rights;track r[0]){<tr><td>{{r[0]}}</td>@for(c of [1,2,3,4];track c){<td [class.y]="r[c]==='oui'" [class.n]="r[c]==='non'">{{r[c]==='oui'?'Oui':r[c]==='non'?'—':r[c]}}</td>}</tr>}
+    </table></div>
+   </div>
+   <div class="panel">
+    <h2>Administrateurs</h2>
+    <p class="hint">{{stats?.admins||0}} compte(s) administrateur. Pour nommer un administrateur, ouvrez « Utilisateurs » et changez le rôle du compte.</p>
+    <button type="button" class="btn ghost" (click)="go('users')">Gérer les comptes</button>
+   </div>
+   }
+<!-- ============ OVERVIEW ============ -->
    @if(tab==='overview'){
    @if(stats){
-   <h2 class="glance">La plateforme <span class="serif">en un coup d’œil</span></h2>
+   <h2 class="glance">Indicateurs clés</h2>
    <div class="ring-row">
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="cap" [size]="18"/></span><div><strong>Enseignants visibles</strong><small>Dossier complet et validé</small></div></div>
-       <div class="ring-card-body"><app-ring [value]="ratio(stats.teachersPublic,stats.teachers)" color="#3b5bfd" label="Enseignants visibles"/><ul><li><span>Visibles</span><b>{{stats.teachersPublic|number}}</b></li><li><span>À vérifier</span><b>{{stats.pendingTeachers|number}}</b></li></ul></div>
+       <div class="ring-card-body"><app-ring [value]="ratio(stats.teachersPublic,stats.teachers)" color="#0e8a5f" label="Enseignants visibles"/><ul><li><span>Visibles</span><b>{{stats.teachersPublic|number}}</b></li><li><span>À vérifier</span><b>{{stats.pendingTeachers|number}}</b></li></ul></div>
        <button class="text-link" (click)="go('teachers')">Voir les enseignants <app-icon name="arrow" [size]="14"/></button></article>
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="users" [size]="18"/></span><div><strong>Comptes actifs</strong><small>Utilisateurs non désactivés</small></div></div>
-       <div class="ring-card-body"><app-ring [value]="ratio(stats.activeUsers,stats.users)" color="#f5a524" label="Comptes actifs"/><ul><li><span>Actifs</span><b>{{stats.activeUsers|number}}</b></li><li><span>Parents</span><b>{{stats.parents|number}}</b></li></ul></div>
+       <div class="ring-card-body"><app-ring [value]="ratio(stats.activeUsers,stats.users)" color="#e0a800" label="Comptes actifs"/><ul><li><span>Actifs</span><b>{{stats.activeUsers|number}}</b></li><li><span>Parents</span><b>{{stats.parents|number}}</b></li></ul></div>
        <button class="text-link" (click)="go('users')">Gérer les comptes <app-icon name="arrow" [size]="14"/></button></article>
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="wallet" [size]="18"/></span><div><strong>Paiements confirmés</strong><small>Sur tous les paiements</small></div></div>
-       <div class="ring-card-body"><app-ring [value]="ratio(stats.payments-stats.pendingPayments,stats.payments)" color="#12b886" label="Paiements confirmés"/><ul><li><span>En attente</span><b>{{stats.pendingPayments|number}}</b></li><li><span>Réservations à payer</span><b>{{stats.pendingBookings|number}}</b></li></ul></div>
+       <div class="ring-card-body"><app-ring [value]="ratio(stats.payments-stats.pendingPayments,stats.payments)" color="#3d4a44" label="Paiements confirmés"/><ul><li><span>En attente</span><b>{{stats.pendingPayments|number}}</b></li><li><span>Réservations à payer</span><b>{{stats.pendingBookings|number}}</b></li></ul></div>
        <button class="text-link" (click)="go('payments')">Voir les paiements <app-icon name="arrow" [size]="14"/></button></article>
    </div>
    }
@@ -212,7 +250,7 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    }
 
    <!-- ============ LIST TABS ============ -->
-   @if(tab!=='overview'&&tab!=='billing'&&tab!=='certification'){
+   @if(tab!=='overview'&&tab!=='billing'&&tab!=='certification'&&tab!=='quality'&&tab!=='rights'){
    <div class="card admin-table-card">
      <div class="section-row">
        <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)</small></div>
@@ -318,6 +356,7 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    </div>
    }
  </section>
+ </div>
 
  <!-- ============ MODALS ============ -->
  @if(modal){
@@ -413,6 +452,35 @@ export class AdminDashboardComponent implements OnInit{
   {id:'documents',label:'Documents',icon:'file'},{id:'schools',label:'Écoles',icon:'school'},{id:'jobs',label:'Offres',icon:'briefcase'},
   {id:'bookings',label:'Réservations',icon:'calendar'},{id:'payments',label:'Paiements',icon:'wallet'},{id:'reviews',label:'Avis',icon:'star'},
   {id:'audit',label:'Journal',icon:'clock'}];
+
+ groups:{label:string;tabs:{id:Tab;label:string;icon:string}[]}[]=[
+  {label:'Pilotage',tabs:[{id:'overview',label:'Vue d’ensemble',icon:'grid'},{id:'billing',label:'Revenus',icon:'wallet'}]},
+  {label:'Comptes',tabs:[{id:'users',label:'Utilisateurs',icon:'users'},{id:'teachers',label:'Enseignants',icon:'cap'},{id:'documents',label:'Documents',icon:'file'},{id:'certification',label:'Certification',icon:'shield'},{id:'rights',label:'Rôles et droits',icon:'lock'}]},
+  {label:'Activité',tabs:[{id:'schools',label:'Écoles',icon:'school'},{id:'jobs',label:'Offres d’emploi',icon:'briefcase'},{id:'bookings',label:'Réservations',icon:'calendar'},{id:'payments',label:'Paiements',icon:'money'}]},
+  {label:'Modération',tabs:[{id:'quality',label:'Qualité des cours',icon:'chart'},{id:'reviews',label:'Avis',icon:'star'},{id:'audit',label:'Journal',icon:'clock'}]}];
+ hints:{[k:string]:string}={overview:'Comptes, vérifications et paiements en attente.',billing:'Commission, abonnements des écoles et versements aux enseignants.',users:'Créer, désactiver ou modifier un compte.',teachers:'Dossiers à vérifier et profils publiés.',documents:'Diplômes, pièces d’identité et casiers judiciaires envoyés.',certification:'Banque de questions, vidéos de présentation et suspensions.',rights:'Ce que chaque type de compte est autorisé à faire.',schools:'Établissements inscrits.',jobs:'Offres publiées par les écoles.',bookings:'Cours réservés par les familles.',payments:'Paiements Mobile Money et espèces.',reviews:'Avis laissés après les cours.',quality:'Évaluations détaillées des familles et des élèves, par enseignant.',audit:'Historique des actions des administrateurs.'};
+ rights:string[][]=[
+  ['Chercher et consulter les enseignants','oui','oui','oui','oui'],
+  ['Envoyer des messages','oui','oui','oui','oui'],
+  ['Demander un cours, réserver, payer','oui','non','non','non'],
+  ['Évaluer un cours terminé (parent ou élève, 4 critères)','oui','non','non','non'],
+  ['Répondre publiquement à un avis reçu','non','oui','non','non'],
+  ['Suivre les formations et télécharger les fiches','non','oui','non','non'],
+  ['Consulter la qualité des cours de tous les enseignants','non','non','non','oui'],
+  ['Signaler un enseignant','oui','non','oui','non'],
+  ['Publier son profil enseignant, envoyer ses documents','non','oui','non','non'],
+  ['Passer les tests de certification','non','oui','non','non'],
+  ['Voir les offres d’emploi','non','oui','oui','oui'],
+  ['Postuler à une offre','non','oui','non','non'],
+  ['Publier des offres, trier les candidatures','non','non','oui','Statut seulement'],
+  ['Gérer l’abonnement de l’école','non','non','oui','oui'],
+  ['Vérifier les documents et les enseignants','non','non','non','oui'],
+  ['Gérer les comptes et les rôles','non','non','non','oui'],
+  ['Modérer les avis et les signalements','non','non','non','oui'],
+  ['Régler la commission, les tarifs et la certification','non','non','non','oui'],
+  ['Consulter le journal d’audit','non','non','non','oui']];
+ tabLabel(){for(const g of this.groups)for(const t of g.tabs)if(t.id===this.tab)return t.label;return 'Administration'}
+ tabHint(){return this.hints[this.tab]||''}
  quickReasons=['Document illisible','Ce n’est pas un CV','Diplôme non reconnu','Nom différent du compte'];
  tab:Tab='overview';stats:any=null;pendingDocs:any[]=[];
  states:{[k:string]:TabState}={};
@@ -423,12 +491,21 @@ export class AdminDashboardComponent implements OnInit{
 
  ngOnInit(){this.loadStats()}
  state():TabState{return this.states[this.tab]||(this.states[this.tab]={items:[],page:0,totalPages:0,total:0,loading:false})}
- tabLabel(){return this.tabs.find(t=>t.id===this.tab)?.label||''}
- go(t:Tab){this.tab=t;this.error='';if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
+ go(t:Tab){this.tab=t;this.error='';if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
  reload(){this.load(0)}
  goPage(p:number){this.load(p);window.scrollTo({top:0,behavior:'smooth'})}
  typed(){clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.load(0),350)}
 
+ quality:any[]=[];qualityLoading=false;qualityFilter='ALL';qualityThreshold=0;
+ qualityFilters=[{id:'ALL',label:'Tous'},{id:'A_ACCOMPAGNER',label:'À accompagner'},{id:'A_SURVEILLER',label:'À surveiller'},{id:'OK',label:'Bon niveau'}];
+ qualityRows(){return this.qualityFilter==='ALL'?this.quality:this.quality.filter(q=>q.status===this.qualityFilter)}
+ qualityCount(id:string){return id==='ALL'?this.quality.length:this.quality.filter(q=>q.status===id).length}
+ n(v:number|null){return v==null?'—':String(v).replace('.',',')}
+ loadQuality(){
+  this.qualityLoading=true;
+  this.api.get<any[]>('/api/v1/admin/quality').subscribe({next:x=>{this.quality=x||[];this.qualityLoading=false},error:e=>{this.qualityLoading=false;this.error=errorMessage(e,'Impossible de charger la qualité des cours.')}});
+  this.api.get<any>('/api/v1/admin/billing/settings').subscribe({next:x=>this.qualityThreshold=x?.suspendThreshold||3.5,error:()=>{}});
+ }
  loadStats(){
   this.api.get<any>('/api/v1/admin/stats').subscribe({next:x=>this.stats=x,error:e=>this.error=errorMessage(e,'Impossible de charger les statistiques.')});
   this.api.get<Page<any>>('/api/v1/admin/documents',{status:'PENDING',size:6}).subscribe({next:x=>this.pendingDocs=x.content,error:()=>{}});
@@ -445,7 +522,7 @@ export class AdminDashboardComponent implements OnInit{
    error:e=>{st.loading=false;this.error=errorMessage(e)}});
  }
  private ok(msg:string){this.flash=msg;this.error='';setTimeout(()=>this.flash='',4000)}
- private refresh(){this.loadStats();if(this.tab!=='overview')this.load(this.state().page)}
+ private refresh(){this.loadStats();if(this.tab==='quality')this.loadQuality();else if(this.tab!=='overview'&&this.tab!=='rights')this.load(this.state().page)}
 
  /** PATCH helper for one-click actions. */
  act(url:string,msg:string,params:any={}){

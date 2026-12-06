@@ -8,6 +8,7 @@ import {SwUpdate} from '@angular/service-worker';
 import {AuthService} from './core/auth/auth.service';
 import {ApiService} from './core/api.service';
 import {API_BASE_URL} from './core/config/api.config';
+import {NetworkService} from './core/network.service';
 
 @Component({
  selector:'app-root',
@@ -15,93 +16,108 @@ import {API_BASE_URL} from './core/config/api.config';
  imports:[LogoComponent,IconComponent,RouterLink,RouterLinkActive,RouterOutlet,CommonModule],
  template:`
  <a class="skip-link" href="#main">Aller au contenu</a>
- <!-- Floating icon rail (desktop), for visitors and members -->
- <aside class="rail" aria-label="Navigation principale">
-   <a routerLink="/" class="rail-logo" aria-label="Profa, accueil"><app-logo [size]="40" [word]="false"/></a>
-   <nav>
-     @for(i of railItems();track i.link){
-       <a [routerLink]="i.link" routerLinkActive="on" [routerLinkActiveOptions]="{exact:i.link==='/'}" [attr.data-tip]="i.label" [attr.aria-label]="i.label"><app-icon [name]="i.icon" [size]="20"/>@if(i.dot){<b class="dot"></b>}</a>
-     }
+ <header class="nav">
+  <div class="nav-inner">
+   <a routerLink="/" class="nav-brand" aria-label="Profa, accueil"><app-logo [size]="34"/></a>
+   <nav class="nav-links" aria-label="Navigation principale">
+    <a routerLink="/enseignants" routerLinkActive="on">Trouver un enseignant</a>
+    @if(showJobs()){<a routerLink="/emplois" routerLinkActive="on">Offres d’emploi</a>}
+    @if(!auth.isLogged()){<a routerLink="/tarifs" routerLinkActive="on">Tarifs</a><a routerLink="/comment-ca-marche" routerLinkActive="on">Comment ça marche</a>}
+    @else{<a [routerLink]="auth.home()" routerLinkActive="on">{{auth.role()==='ADMIN'?'Administration':'Mon espace'}}</a>}
    </nav>
-   <div class="rail-foot">
-     <a routerLink="/comment-ca-marche" routerLinkActive="on" data-tip="Aide" aria-label="Aide"><app-icon name="help" [size]="20"/></a>
-     @if(auth.isLogged()){<button type="button" data-tip="Déconnexion" aria-label="Déconnexion" (click)="auth.logout()"><app-icon name="logout" [size]="20"/></button>}
-     @else{<a routerLink="/connexion" routerLinkActive="on" data-tip="Connexion" aria-label="Connexion"><app-icon name="user" [size]="20"/></a>}
-   </div>
- </aside>
- <header class="top app-top">
-   <a routerLink="/" class="brand" aria-label="Profa, accueil"><app-logo [size]="38"/></a>
-   <div class="crumbs">
-     <span class="crumb-pill"><b>Profa</b><i>/</i>{{section}}</span>
-     <span class="date-chip"><i class="live"></i>{{now | date:'EEE d MMM'}}<b>{{now | date:'HH:mm'}}</b></span>
-   </div>
-   <form class="top-search" role="search" (submit)="$event.preventDefault();search(q.value);q.value=''">
-     <app-icon name="search" [size]="17"/><input #q id="top-search" name="q" placeholder="Rechercher une matière…" aria-label="Rechercher un enseignant par matière"><kbd>Ctrl K</kbd>
-   </form>
-   <div class="actions desktop-actions">
-     @if(!auth.isLogged()){
-       <a routerLink="/connexion" class="pill">Connexion</a>
-       <a routerLink="/inscription" class="pill dark">Créer un compte</a>
-     } @else {
-       <a routerLink="/messages" class="icon-btn" aria-label="Messages"><app-icon name="message"/>@if(unreadMessages){<b class="badge">{{unreadMessages}}</b>}</a>
-       <div class="bell">
-         <button type="button" class="icon-btn" aria-label="Notifications" (click)="toggleNotifs()"><app-icon name="bell"/>@if(unreadNotifs){<b class="badge">{{unreadNotifs}}</b>}</button>
-         @if(notifsOpen){
-           <div class="notif-panel" role="dialog" aria-label="Notifications">
-             <div class="notif-head"><strong>Notifications</strong>@if(unreadNotifs){<button type="button" class="text-link" (click)="readAll()">Tout marquer lu</button>}</div>
-             @for(n of notifs;track n.id){
-               <a class="notif" [class.unread]="!n.read" [routerLink]="n.link||'/dashboard'" (click)="open(n)"><strong>{{n.title}}</strong><small>{{n.body}}</small><em>{{n.createdAt | date:'d MMM, HH:mm'}}</em></a>
-             } @empty {<p class="empty-inline pad">Aucune notification pour le moment.</p>}
-           </div>
-         }
+   <div class="nav-right">
+    @if(!auth.isLogged()){
+     <a routerLink="/inscription" [queryParams]="{role:'TEACHER'}" class="text-link hide-sm">Devenir enseignant</a>
+     <a routerLink="/connexion" class="text-link hide-sm">Connexion</a>
+     <a routerLink="/inscription" class="btn small hide-sm">S’inscrire</a>
+    } @else {
+     <a routerLink="/messages" class="icon-btn hide-sm" aria-label="Messages" title="Messages"><app-icon name="message"/>@if(unreadMessages){<b class="badge">{{unreadMessages}}</b>}</a>
+     <div class="bell">
+      <button type="button" class="icon-btn" aria-label="Notifications" title="Notifications" (click)="toggleNotifs();$event.stopPropagation()"><app-icon name="bell"/>@if(unreadNotifs){<b class="badge">{{unreadNotifs}}</b>}</button>
+      @if(notifsOpen){
+       <div class="notif-panel" role="dialog" aria-label="Notifications" (click)="$event.stopPropagation()">
+        <div class="notif-head"><strong>Notifications</strong>@if(unreadNotifs){<button type="button" class="text-link" (click)="readAll()">Tout marquer comme lu</button>}</div>
+        @for(n of notifs;track n.id){
+         <a class="notif" [class.unread]="!n.read" [routerLink]="n.link||'/dashboard'" (click)="open(n)"><strong>{{n.title}}</strong><small>{{n.body}}</small><em>{{n.createdAt | date:'d MMM, HH:mm'}}</em></a>
+        } @empty {<p class="empty-inline pad">Rien de nouveau pour l’instant.</p>}
+        <a class="notif" routerLink="/notifications" (click)="notifsOpen=false"><strong>Voir toutes les notifications</strong></a>
        </div>
-       <a routerLink="/profil" class="me-chip" aria-label="Mon profil"><span class="avatar">{{initials()}}</span><span><b>{{auth.user?.firstName}} {{auth.user?.lastName}}</b><small>{{roleName()}}</small></span><app-icon name="chevron" [size]="16"/></a>
-     }
+      }
+     </div>
+     <div class="acct hide-sm">
+      <button type="button" class="acct-btn" [attr.aria-expanded]="acctOpen" aria-haspopup="menu" (click)="acctOpen=!acctOpen;notifsOpen=false;$event.stopPropagation()">
+       <span class="avatar">{{initials()}}</span><app-icon name="chevron" [size]="16"/>
+      </button>
+      @if(acctOpen){
+       <div class="menu" role="menu" (click)="acctOpen=false">
+        <div class="menu-head"><span class="avatar">{{initials()}}</span><div><b>{{auth.user?.firstName}} {{auth.user?.lastName}}</b><small>{{roleName()}}</small></div></div>
+        <a [routerLink]="auth.home()" role="menuitem"><app-icon name="grid" [size]="18"/>{{auth.role()==='ADMIN'?'Administration':'Mon espace'}}</a>
+        <a routerLink="/messages" role="menuitem"><app-icon name="message" [size]="18"/>Messages @if(unreadMessages){<span class="count">{{unreadMessages}}</span>}</a>
+        <a routerLink="/notifications" role="menuitem"><app-icon name="bell" [size]="18"/>Notifications @if(unreadNotifs){<span class="count">{{unreadNotifs}}</span>}</a>
+        @if(auth.role()==='TEACHER'){<a routerLink="/accompagnement" role="menuitem"><app-icon name="book" [size]="18"/>Formations et ressources</a><a routerLink="/qualite" role="menuitem"><app-icon name="star" [size]="18"/>Qualité de mes cours</a><a routerLink="/certification" role="menuitem"><app-icon name="shield" [size]="18"/>Certification</a>}
+        <hr>
+        <a routerLink="/profil" role="menuitem"><app-icon name="user" [size]="18"/>{{profileLabel()}}</a>
+        <a routerLink="/parametres" role="menuitem"><app-icon name="settings" [size]="18"/>Paramètres</a>
+        <a routerLink="/comment-ca-marche" role="menuitem"><app-icon name="help" [size]="18"/>Aide</a>
+        <hr>
+        <button type="button" role="menuitem" (click)="auth.logout()"><app-icon name="logout" [size]="18"/>Se déconnecter</button>
+       </div>
+      }
+     </div>
+    }
+    <button class="burger" type="button" aria-label="Menu" [attr.aria-expanded]="menuOpen" (click)="menuOpen=!menuOpen"><app-icon [name]="menuOpen?'x':'menu'"/></button>
    </div>
-   <button class="mobile-menu" type="button" aria-label="Menu" [attr.aria-expanded]="menuOpen" (click)="menuOpen=!menuOpen"><app-icon [name]="menuOpen?'x':'menu'"/></button>
+  </div>
  </header>
- <div class="mobile-nav" [class.open]="menuOpen">
-   <a routerLink="/enseignants" (click)="menuOpen=false"><app-icon name="cap"/>Enseignants</a>
-   @if(showJobs()){<a routerLink="/emplois" (click)="menuOpen=false"><app-icon name="briefcase"/>Emplois</a>}
-   <a routerLink="/comment-ca-marche" (click)="menuOpen=false"><app-icon name="help"/>Comment ça marche</a>
-   @if(!auth.isLogged()){
-     <a routerLink="/connexion" (click)="menuOpen=false"><app-icon name="user"/>Connexion</a>
-     <a routerLink="/inscription" (click)="menuOpen=false"><app-icon name="sparkle"/>Créer un compte</a>
-   } @else {
-     <a routerLink="/messages" (click)="menuOpen=false"><app-icon name="message"/>Messages @if(unreadMessages){({{unreadMessages}})}</a>
-     <a routerLink="/notifications" (click)="menuOpen=false"><app-icon name="bell"/>Notifications @if(unreadNotifs){({{unreadNotifs}})}</a>
-     <a routerLink="/profil" (click)="menuOpen=false"><app-icon name="user"/>Mon profil</a>
-     <a [routerLink]="auth.home()" (click)="menuOpen=false"><app-icon name="grid"/>Mon espace</a>
-     <a href="" (click)="$event.preventDefault();menuOpen=false;auth.logout()"><app-icon name="logout"/>Déconnexion</a>
-   }
+ <div class="drawer" [class.open]="menuOpen" (click)="menuOpen=false">
+  <a routerLink="/enseignants"><app-icon name="search"/>Trouver un enseignant</a>
+  @if(showJobs()){<a routerLink="/emplois"><app-icon name="briefcase"/>Offres d’emploi</a>}
+  <a routerLink="/tarifs"><app-icon name="wallet"/>Tarifs</a>
+  <a routerLink="/comment-ca-marche"><app-icon name="help"/>Comment ça marche</a>
+  @if(!auth.isLogged()){
+   <a routerLink="/inscription" [queryParams]="{role:'TEACHER'}"><app-icon name="cap"/>Devenir enseignant</a>
+   <a routerLink="/inscription" class="btn">S’inscrire</a>
+   <a routerLink="/connexion" class="btn ghost">Connexion</a>
+  } @else {
+   <a [routerLink]="auth.home()"><app-icon name="grid"/>{{auth.role()==='ADMIN'?'Administration':'Mon espace'}}</a>
+   @if(auth.role()==='TEACHER'){<a routerLink="/accompagnement"><app-icon name="book"/>Formations et ressources</a><a routerLink="/qualite"><app-icon name="star"/>Qualité de mes cours</a><a routerLink="/certification"><app-icon name="shield"/>Certification</a>}
+   <a routerLink="/profil"><app-icon name="user"/>{{profileLabel()}}</a>
+   <a routerLink="/parametres"><app-icon name="settings"/>Paramètres</a>
+   <button type="button" (click)="auth.logout()"><app-icon name="logout"/>Se déconnecter</button>
+  }
  </div>
- @if(waking){<div class="wake-banner" role="status"><span class="spinner"></span>Démarrage du serveur Profa… cela peut prendre jusqu’à une minute la première fois.</div>}
+ @if(!net.online()){<div class="net-banner off" role="status"><app-icon name="wifi-off" [size]="18"/><span><b>Pas de connexion.</b> Les profils déjà consultés restent visibles. Vos messages partiront quand le réseau revient.</span></div>}
+ @else if(net.fromCache()){<div class="net-banner" role="status"><app-icon name="wifi-off" [size]="18"/><span>Le réseau est faible : vous voyez la dernière version enregistrée sur ce téléphone.</span><button type="button" class="text-link" (click)="reload()">Réessayer</button></div>}
+ @if(waking&&net.online()){<div class="wake-banner" role="status"><span class="spinner"></span>Le serveur se réveille, merci de patienter quelques secondes…</div>}
  <main id="main"><router-outlet/></main>
- @if(!auth.isLogged()){
- <footer>
-   <div><a routerLink="/" class="footer-brand" aria-label="Profa, accueil"><app-logo [size]="36" [light]="true"/></a><p>La plateforme qui connecte les talents de l'éducation au Mali et en Afrique.</p></div>
-   <div class="footer-links"><a routerLink="/enseignants">Trouver un enseignant</a>@if(showJobs()){<a routerLink="/emplois">Offres d'emploi</a>}<a routerLink="/comment-ca-marche">Comment ça marche</a><a routerLink="/tarifs">Tarifs</a><a routerLink="/inscription">Devenir enseignant</a></div>
-   <span>© 2026 Profa</span>
+ <footer class="site-footer">
+  <div class="footer-cols">
+   <div><a routerLink="/" aria-label="Profa, accueil"><app-logo [size]="32"/></a><p>Cours particuliers et recrutement d’enseignants au Mali. Bamako, Ségou, Sikasso et en ligne.</p></div>
+   <div><h4>Familles</h4><ul><li><a routerLink="/enseignants">Trouver un enseignant</a></li><li><a routerLink="/comment-ca-marche">Comment ça marche</a></li><li><a routerLink="/tarifs">Tarifs</a></li></ul></div>
+   <div><h4>Enseignants</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'TEACHER'}">Donner des cours</a></li><li><a routerLink="/emplois">Offres d’emploi</a></li><li><a routerLink="/certification">Certification Profa</a></li></ul></div>
+   <div><h4>Écoles</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'SCHOOL'}">Publier une offre</a></li><li><a routerLink="/tarifs">Abonnements</a></li></ul></div>
+  </div>
+  <div class="footer-base"><span>© {{year}} Profa</span><span>Paiement Orange Money, Moov Money, Wave ou espèces</span></div>
  </footer>
- }
- <nav class="bottom-nav" aria-label="Navigation mobile">
-   <a routerLink="/" routerLinkActive="router-link-active" [routerLinkActiveOptions]="{exact:true}"><span><app-icon name="home" [size]="22"/></span>Accueil</a>
-   <a routerLink="/enseignants" routerLinkActive="router-link-active"><span><app-icon name="cap" [size]="22"/></span>Profs</a>
-   @if(showJobs()){   <a routerLink="/emplois" routerLinkActive="router-link-active"><span><app-icon name="briefcase" [size]="22"/></span>Emplois</a>}
-   @if(auth.isLogged()){
-     <a routerLink="/messages" routerLinkActive="router-link-active"><span><app-icon name="message" [size]="22"/>@if(unreadMessages){<b class="dot"></b>}</span>Messages</a>
-     <a [routerLink]="auth.home()" routerLinkActive="router-link-active"><span><app-icon name="grid" [size]="22"/>@if(unreadNotifs){<b class="dot"></b>}</span>Espace</a>
-   } @else {
-     <a routerLink="/connexion" routerLinkActive="router-link-active"><span><app-icon name="user" [size]="22"/></span>Connexion</a>
-   }
- </nav>`,
- host:{'(document:keydown.escape)':'notifsOpen=false','(document:keydown)':'hotkey($event)','class':'shell'}
+ @if(auth.isLogged()){
+ <nav class="tabbar" aria-label="Navigation mobile">
+  <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{exact:true}"><app-icon name="home" [size]="22"/>Accueil</a>
+  <a routerLink="/enseignants" routerLinkActive="on"><app-icon name="search" [size]="22"/>Rechercher</a>
+  <a routerLink="/messages" routerLinkActive="on"><app-icon name="message" [size]="22"/>@if(unreadMessages){<b class="dot"></b>}Messages</a>
+  <a [routerLink]="auth.home()" routerLinkActive="on"><app-icon name="grid" [size]="22"/>@if(unreadNotifs){<b class="dot"></b>}Espace</a>
+  <a routerLink="/profil" routerLinkActive="on"><app-icon name="user" [size]="22"/>Profil</a>
+ </nav>
+ }`,
+ host:{'(document:keydown.escape)':'closeMenus()','(document:click)':'closeMenus()','class':'shell'}
 })
 export class AppComponent implements OnInit,OnDestroy{
- auth=inject(AuthService);api=inject(ApiService);router=inject(Router);sw=inject(SwUpdate);
- menuOpen=false;notifsOpen=false;notifs:any[]=[];unreadNotifs=0;unreadMessages=0;
- private timer:any;private clock:any;
- now=new Date();section='Accueil';
+ auth=inject(AuthService);api=inject(ApiService);router=inject(Router);sw=inject(SwUpdate);net=inject(NetworkService);
+ menuOpen=false;notifsOpen=false;acctOpen=false;year=new Date().getFullYear();notifs:any[]=[];unreadNotifs=0;unreadMessages=0;
+ private timer:any;private ticks=0;
+ reload(){location.reload()}
+ /** Must not return false: Angular would then cancel the click (checkboxes, radios, links). */
+ closeMenus():void{this.notifsOpen=false;this.acctOpen=false}
+ section='Accueil';
 
  /** Free hosting puts the API to sleep: wake it up immediately and tell the user if it is slow. */
  waking=false;
@@ -117,12 +133,12 @@ export class AppComponent implements OnInit,OnDestroy{
   this.wake();
   this.keepFresh();
   this.refresh();
-  this.timer=setInterval(()=>this.refresh(),60000);
-  this.clock=setInterval(()=>this.now=new Date(),30000);
+  // Polling costs data: every minute normally, every 5 minutes in data-saver mode, never offline.
+  this.timer=setInterval(()=>{if(this.net.online()&&(!this.net.lite()||++this.ticks%5===0))this.refresh()},60000);
   this.section=this.sectionOf(this.router.url);
   // Refresh badges as soon as the user comes back to the tab instead of polling in the background.
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.refresh()});
-  this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(()=>{this.notifsOpen=false;this.menuOpen=false;this.section=this.sectionOf(this.router.url);this.refresh()});
+  this.router.events.pipe(filter(e=>e instanceof NavigationEnd)).subscribe(()=>{this.notifsOpen=false;this.menuOpen=false;this.acctOpen=false;this.section=this.sectionOf(this.router.url);this.refresh()});
  }
  /** Offline cache must never pin an old release: as soon as a new version is downloaded, switch to it. */
  private keepFresh(){
@@ -133,39 +149,17 @@ export class AppComponent implements OnInit,OnDestroy{
   check();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  }
- ngOnDestroy(){clearInterval(this.timer);clearInterval(this.clock)}
+ ngOnDestroy(){clearInterval(this.timer)}
  /** Breadcrumb label of the current page. */
  sectionOf(url:string){
   const seg=url.split(/[/?#]/)[1]||'';
   return ({'':'Accueil',dashboard:'Mon espace',admin:'Administration',enseignants:'Enseignants',emplois:'Emplois',messages:'Messages',
    notifications:'Notifications',profil:'Mon profil',certification:'Certification',tarifs:'Tarifs','comment-ca-marche':'Aide',connexion:'Connexion',inscription:'Inscription','mot-de-passe-oublie':'Mot de passe',reinitialiser:'Mot de passe'} as any)[seg]||'Profa';
  }
- railItems(){
-  const r=this.auth.role();
-  if(!this.auth.isLogged())return [
-   {link:'/',icon:'home',label:'Accueil'},
-   {link:'/enseignants',icon:'cap',label:'Enseignants'},
-   {link:'/emplois',icon:'briefcase',label:'Emplois'},
-   {link:'/tarifs',icon:'wallet',label:'Tarifs'},
-   {link:'/inscription',icon:'sparkle',label:'Créer un compte'},
-  ] as {link:string;icon:string;label:string;dot?:boolean}[];
-  return [
-   {link:'/',icon:'home',label:'Accueil'},
-   {link:this.auth.home(),icon:'grid',label:r==='ADMIN'?'Administration':'Mon espace'},
-   {link:'/enseignants',icon:'cap',label:'Enseignants'},
-   ...(this.showJobs()?[{link:'/emplois',icon:'briefcase',label:'Emplois'}]:[]),
-   {link:'/messages',icon:'message',label:'Messages',dot:this.unreadMessages>0},
-   {link:'/notifications',icon:'bell',label:'Notifications',dot:this.unreadNotifs>0},
-   ...(r==='TEACHER'?[{link:'/certification',icon:'shield',label:'Certification'}]:[]),
-   {link:'/tarifs',icon:'wallet',label:'Tarifs'},
-   {link:'/profil',icon:'user',label:'Mon profil'},
-  ] as {link:string;icon:string;label:string;dot?:boolean}[];
- }
  initials(){const u=this.auth.user;return ((u?.firstName||'?').charAt(0)+(u?.lastName||'').charAt(0)).toUpperCase()}
- roleName(){return ({TEACHER:'Enseignant',SCHOOL:'École',PARENT:'Parent / élève',ADMIN:'Administrateur'} as any)[this.auth.role()||'']||''}
+ profileLabel(){return this.auth.role()==='TEACHER'?'Mon profil enseignant':this.auth.role()==='SCHOOL'?'Fiche de l’école':'Mon profil'}
+ roleName(){return ({TEACHER:'Enseignant',SCHOOL:'École',PARENT:'Parent ou élève',ADMIN:'Administrateur'} as any)[this.auth.role()||'']||''}
  search(q:string){q=q.trim();this.router.navigate(['/enseignants'],{queryParams:q?{subject:q}:{}})}
- /** Ctrl/⌘ + K focuses the search field, as in the top bar hint. */
- hotkey(e:KeyboardEvent){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const i=document.getElementById('top-search');if(i){e.preventDefault();i.focus()}}}
  refresh(){
   if(document.hidden)return;
   if(!this.auth.isLogged()){this.unreadNotifs=0;this.unreadMessages=0;return}

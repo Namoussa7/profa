@@ -44,7 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         // Public marketplace browsing (like Superprof / Preply): teachers and reviews.
                         // Job offers are B2B: only teachers, schools and admins (checked in JobController).
-                        .requestMatchers(HttpMethod.GET, "/api/v1/teachers", "/api/v1/teachers/*", "/api/v1/reviews/teacher/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/teachers", "/api/v1/teachers/*", "/api/v1/reviews/teacher/*", "/api/v1/reviews/teacher/*/summary").permitAll()
                         // Payment provider callbacks are authenticated by a shared secret header, not a JWT.
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook/*").permitAll()
                         // WebSocket handshake; STOMP CONNECT is authenticated in WebSocketConfig.

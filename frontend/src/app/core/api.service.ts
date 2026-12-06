@@ -30,6 +30,6 @@ export interface Page<T>{content:T[];page:number;size:number;totalElements:numbe
 
 /** Extracts the backend {message} from an HTTP error. */
 export function errorMessage(e:any,fallback='Une erreur est survenue. Réessayez.'):string{
- if(e?.status===0)return 'Serveur injoignable. Vérifiez votre connexion.';
+ if(e?.status===0){if(!navigator.onLine)return 'Pas de connexion internet. Réessayez quand le réseau revient.';return e?.error?.message||'Le serveur ne répond pas. Réessayez dans un instant.'}
  return e?.error?.message||fallback;
 }

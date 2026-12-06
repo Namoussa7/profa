@@ -1,4 +1,5 @@
 import {IconComponent} from '../core/icon.component';
+import {NetworkService} from '../core/network.service';
 import {Component,inject,OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -12,54 +13,72 @@ import {CITIES,LEVELS,MODES,SUBJECTS,initials,list,modes,stars} from '../core/la
  imports:[IconComponent,CommonModule,FormsModule,RouterLink],
  template:`
  <section class="page">
-   <div class="page-hero">
-     <div><div class="eyebrow">MARKETPLACE B2C</div><h1>Trouvez votre enseignant.</h1><p>Comparez les profils, les tarifs et les avis des parents. À domicile, chez l’enseignant ou en ligne.</p></div>
-     <div class="result-badge"><app-icon name="users" [size]="16"/> <strong>{{total}}</strong> profil(s)</div>
-   </div>
-   <form class="search-panel big-search" (ngSubmit)="apply()" role="search">
-     <label class="field"><app-icon name="book" [size]="18"/><input name="subject" [(ngModel)]="f.subject" (ngModelChange)="typed()" list="t-subjects" placeholder="Matière" aria-label="Matière"></label>
-     <datalist id="t-subjects">@for(s of SUBJECTS;track s){<option [value]="s"></option>}</datalist>
-     <label class="field"><app-icon name="pin" [size]="18"/><input name="city" [(ngModel)]="f.city" (ngModelChange)="typed()" list="t-cities" placeholder="Ville ou quartier" aria-label="Ville"></label>
-     <datalist id="t-cities">@for(c of CITIES;track c){<option [value]="c"></option>}</datalist>
-     <label class="field"><app-icon name="wallet" [size]="18"/><input name="maxRate" type="number" (ngModelChange)="typed()" min="0" step="500" [(ngModel)]="f.maxRate" placeholder="Tarif max (FCFA/h)" aria-label="Tarif maximum"></label>
-     <button class="btn"><app-icon name="search" [size]="18"/>Rechercher</button>
-   </form>
-   <div class="filters">
-     <select [(ngModel)]="f.level" (ngModelChange)="apply()" aria-label="Niveau"><option value="">Tous niveaux</option>@for(l of LEVELS;track l){<option [value]="l">{{l}}</option>}</select>
-     <select [(ngModel)]="f.mode" (ngModelChange)="apply()" aria-label="Mode de cours"><option value="">Tous les modes</option>@for(m of modeKeys;track m){<option [value]="m">{{MODES[m]}}</option>}</select>
-     <label class="toggle"><input type="checkbox" [(ngModel)]="f.certified" (ngModelChange)="apply()"> Certifiés Profa</label>
-     <label class="toggle"><input type="checkbox" [(ngModel)]="f.verified" (ngModelChange)="apply()"> Vérifiés uniquement</label>
-     <label class="toggle"><input type="checkbox" [(ngModel)]="f.trial" (ngModelChange)="apply()"> 1er cours offert</label>
-     <select class="sort" [(ngModel)]="f.sort" (ngModelChange)="apply()" aria-label="Trier par"><option value="relevance">Pertinence</option><option value="rating">Mieux notés</option><option value="price_asc">Prix croissant</option><option value="price_desc">Prix décroissant</option><option value="experience">Plus d’expérience</option></select>
-     @if(active()){<button type="button" class="text-link" (click)="reset()">Effacer les filtres</button>}
-   </div>
-   @if(error){<p class="error" role="alert">{{error}}</p>}
-   <div class="grid teacher-grid" [class.loading]="loading">
+  <div class="search-top">
+   <div><h1>@if(f.subject){Professeurs de {{f.subject}}}@else{Trouver un enseignant}@if(f.city){ à {{f.city}}}</h1>
+    <p>{{total}} enseignant{{total>1?'s':''}} @if(f.subject||f.city){correspondent à votre recherche}@else{disponibles}</p></div>
+   <button type="button" class="btn ghost small filter-toggle" (click)="filtersOpen=!filtersOpen"><app-icon name="filter" [size]="16"/>Filtres</button>
+  </div>
+  <div class="search-layout">
+   <aside class="filter-panel" [class.open]="filtersOpen" aria-label="Filtres">
+    <h2>Filtres @if(active()){<button type="button" class="text-link" (click)="reset()">Tout effacer</button>}</h2>
+    <label>Matière<input name="subject" [(ngModel)]="f.subject" (ngModelChange)="typed()" list="t-subjects" placeholder="Ex. Mathématiques"></label>
+    <datalist id="t-subjects">@for(s of SUBJECTS;track s){<option [value]="s"></option>}</datalist>
+    <label>Ville ou quartier<input name="city" [(ngModel)]="f.city" (ngModelChange)="typed()" list="t-cities" placeholder="Ex. Bamako"></label>
+    <datalist id="t-cities">@for(c of CITIES;track c){<option [value]="c"></option>}</datalist>
+    <label>Niveau<select [(ngModel)]="f.level" (ngModelChange)="apply()"><option value="">Tous les niveaux</option>@for(l of LEVELS;track l){<option [value]="l">{{l}}</option>}</select></label>
+    <label>Lieu du cours<select [(ngModel)]="f.mode" (ngModelChange)="apply()"><option value="">Peu importe</option>@for(m of modeKeys;track m){<option [value]="m">{{MODES[m]}}</option>}</select></label>
+    <label>Tarif maximum (FCFA / h)<input type="number" min="0" step="500" [(ngModel)]="f.maxRate" (ngModelChange)="typed()" placeholder="Ex. 5000"></label>
+    <fieldset><legend>Garanties</legend>
+     <label class="check"><input type="checkbox" [(ngModel)]="f.verified" (ngModelChange)="apply()">Diplômes vérifiés</label>
+     <label class="check"><input type="checkbox" [(ngModel)]="f.certified" (ngModelChange)="apply()">Test de matière réussi</label>
+     <label class="check"><input type="checkbox" [(ngModel)]="f.trial" (ngModelChange)="apply()">Premier cours gratuit</label>
+    </fieldset>
+   </aside>
+
+   <div>
+    <div class="results-head"><span>Trier par</span>
+     <select [(ngModel)]="f.sort" (ngModelChange)="apply()" aria-label="Trier par"><option value="relevance">Recommandés</option><option value="rating">Meilleures notes</option><option value="price_asc">Prix le plus bas</option><option value="price_desc">Prix le plus haut</option><option value="experience">Plus d’expérience</option></select>
+    </div>
+    @if(error){<p class="error" role="alert">{{error}}</p>}
+    <div class="results" [class.loading]="loading">
      @for(t of teachers;track t.id){
-       <article class="teacher modern-card">
-         <div class="card-top">
-           <a class="avatar" [routerLink]="['/enseignants',t.id]">@if(t.avatarUrl){<img [src]="t.avatarUrl" alt="">}@else{<span>{{ini(t)}}</span>}</a>
-           <div class="card-flags">@if(t.certified){<span class="badge-cert"><app-icon name="shield" [size]="14"/>Certifié Profa</span>}@else if(t.verified){<span class="verified"><app-icon name="check" [size]="14"/>Vérifié</span>}@if(t.homeSafe){<span class="badge-home" title="Casier judiciaire vérifié"><app-icon name="home" [size]="14"/></span>}<button type="button" class="fav" [class.on]="favs.has(t.userId)" (click)="toggleFav(t)" [attr.aria-label]="favs.has(t.userId)?'Retirer des favoris':'Ajouter aux favoris'"><app-icon name="heart" [size]="17"/></button></div>
-         </div>
-         <a [routerLink]="['/enseignants',t.id]"><h3>{{t.firstName}} {{t.lastName}}</h3></a>
-         <p class="teacher-role">{{t.headline||'Enseignant Profa'}}</p>
-         <div class="rating">@if(t.reviewCount){<span class="stars">{{stars(t.ratingAvg)}}</span><b>{{t.ratingAvg}}</b><span>({{t.reviewCount}} avis)</span>}@else{<span class="new-badge">Nouveau</span>}<span>· {{t.city||'Mali'}} · {{t.experienceYears||0}} an(s) d’exp.</span></div>
-         <p class="bio">{{(t.bio||'Profil pédagogique disponible pour cours à domicile ou à distance.') | slice:0:140}}{{(t.bio||'').length>140?'…':''}}</p>
-         <div class="tag-row">@for(s of subj(t).slice(0,3);track s){<span class="pill">{{s}}</span>}@for(m of md(t);track m){<span class="pill soft">{{m}}</span>}@if(t.trialLessonFree){<span class="pill gold">1er cours offert</span>}</div>
-         <div class="card-bottom"><div><small>Tarif</small><strong>{{t.hourlyRate||0 | number}} FCFA <em>/ h</em></strong></div><a class="btn small" [routerLink]="['/enseignants',t.id]">Voir le profil</a></div>
-       </article>
+      <article class="rcard">
+       <a class="avatar" [routerLink]="['/enseignants',t.id]">@if(t.avatarUrl&&!net.lite()){<img [src]="t.avatarUrl" alt="" loading="lazy" decoding="async">}@else{<span>{{ini(t)}}</span>}</a>
+       <div>
+        <a [routerLink]="['/enseignants',t.id]"><h3>{{t.firstName}} {{t.lastName}}
+         @if(t.verified){<span class="badge-v"><app-icon name="check" [size]="12"/>Vérifié</span>}
+         @if(t.certified){<span class="badge-c"><app-icon name="shield" [size]="12"/>Certifié</span>}</h3></a>
+        <p class="headline">{{t.headline||subj(t).slice(0,3).join(', ')||'Soutien scolaire'}}</p>
+        <div class="facts-line">
+         <span>@if(t.reviewCount){<span class="stars">★</span> <b>{{t.ratingAvg}}</b> ({{t.reviewCount}} avis)}@else{<b>Nouveau</b>}</span>
+         <span><app-icon name="pin" [size]="14"/> {{t.city||'Mali'}}</span>
+         @if(t.experienceYears){<span>{{t.experienceYears}} an{{t.experienceYears>1?'s':''}} d’expérience</span>}
+         @if(md(t).length){<span>{{md(t).join(' · ')}}</span>}
+        </div>
+        <p class="bio">{{(t.bio||'') | slice:0:180}}{{(t.bio||'').length>180?'…':''}}</p>
+       </div>
+       <div class="side">
+        <div class="price">{{t.hourlyRate||0 | number}} FCFA <small>/ heure</small></div>
+        @if(t.trialLessonFree){<span class="pill gold">1er cours gratuit</span>}
+        <a class="btn small" [routerLink]="['/enseignants',t.id]">Voir le profil</a>
+        <button type="button" class="fav" [class.on]="favs.has(t.userId)" (click)="toggleFav(t)" [attr.aria-label]="favs.has(t.userId)?'Retirer des favoris':'Ajouter aux favoris'"><app-icon name="heart" [size]="16"/></button>
+       </div>
+      </article>
      } @empty {
-       @if(!loading){<div class="empty"><span><app-icon name="cap" [size]="28"/></span><h3>Aucun profil trouvé</h3><p>Essayez une autre ville, un autre niveau ou augmentez votre tarif maximum.</p>@if(active()){<button class="btn ghost" (click)="reset()">Effacer les filtres</button>}</div>}
+      @if(!loading){<div class="empty"><span><app-icon name="search" [size]="28"/></span><h3>Aucun enseignant ne correspond</h3><p>Élargissez la ville, retirez un filtre ou augmentez le tarif maximum.</p>@if(active()){<button class="btn ghost" (click)="reset()">Effacer les filtres</button>}</div>}
      }
-     @if(loading&&!teachers.length){@for(i of [1,2,3,4,5,6];track i){<div class="modern-card skeleton"></div>}}
+     @if(loading&&!teachers.length){@for(i of [1,2,3,4];track i){<div class="skel"></div>}}
+    </div>
+    @if(page+1<totalPages){<div class="load-more"><button class="btn ghost" (click)="more()" [disabled]="loading">{{loading?'Chargement…':'Afficher plus'}}</button><small>{{teachers.length}} sur {{total}}</small></div>}
    </div>
-   @if(page+1<totalPages){<div class="load-more"><button class="btn ghost big" (click)="more()" [disabled]="loading">{{loading?'Chargement…':'Afficher plus d’enseignants'}}</button><small>{{teachers.length}} sur {{total}}</small></div>}
+  </div>
  </section>`
 })
 export class TeachersComponent implements OnInit{
+ net=inject(NetworkService);
  api=inject(ApiService);auth=inject(AuthService);route=inject(ActivatedRoute);router=inject(Router);
  SUBJECTS=SUBJECTS;CITIES=CITIES;LEVELS=LEVELS;MODES=MODES;modeKeys=Object.keys(MODES);stars=stars;
- teachers:any[]=[];favs=new Set<string>();loading=false;error='';page=0;total=0;totalPages=0;
+ filtersOpen=false;teachers:any[]=[];favs=new Set<string>();loading=false;error='';page=0;total=0;totalPages=0;
  private debounce:any;private seq=0;
  f:any={subject:'',city:'',level:'',mode:'',maxRate:null,verified:false,certified:false,trial:false,sort:'relevance'};
 

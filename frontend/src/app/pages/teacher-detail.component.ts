@@ -1,4 +1,5 @@
 import {IconComponent} from '../core/icon.component';
+import {NetworkService} from '../core/network.service';
 import {Component,inject,OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -13,20 +14,20 @@ import {LEVELS,MODES,REPORT_REASONS,initials,list,modes,stars} from '../core/lab
  imports:[IconComponent,CommonModule,FormsModule,RouterLink],
  template:`
  <section class="page">
-   <a routerLink="/enseignants" class="back-link"><app-icon name="back" [size]="16"/>Tous les enseignants</a>
+   <a routerLink="/enseignants" class="back-link"><app-icon name="back" [size]="16"/>Retour aux résultats</a>
    @if(error){<div class="empty"><span><app-icon name="cap" [size]="28"/></span><h3>{{error}}</h3><a class="btn ghost" routerLink="/enseignants">Retour à la recherche</a></div>}
    @if(t){
    <div class="detail-layout">
      <div class="detail-main">
-       <article class="card detail-head">
-         <div class="avatar xl">@if(t.avatarUrl){<img [src]="t.avatarUrl" alt="">}@else{<span>{{ini()}}</span>}</div>
+       <div class="detail-head">
+         <div class="avatar xl">@if(t.avatarUrl&&!net.lite()){<img [src]="t.avatarUrl" alt="" decoding="async">}@else{<span>{{ini()}}</span>}</div>
          <div>
-           <div class="tag-row">@if(t.certified){<span class="badge-cert"><app-icon name="shield" [size]="14"/>Certifié Profa</span>}@if(t.verified){<span class="verified"><app-icon name="check" [size]="14"/>Profil vérifié</span>}@if(t.homeSafe){<span class="badge-home"><app-icon name="home" [size]="14"/>Domicile sécurisé</span>}@if(t.trialLessonFree){<span class="pill gold"><app-icon name="gift" [size]="14"/>1er cours offert</span>}</div>
+           <div class="tag-row">@if(t.certified){<span class="badge-c"><app-icon name="shield" [size]="12"/>Certifié Profa</span>}@if(t.verified){<span class="badge-v"><app-icon name="check" [size]="12"/>Diplômes vérifiés</span>}@if(t.homeSafe){<span class="badge-v"><app-icon name="home" [size]="12"/>Casier judiciaire vérifié</span>}@if(t.trialLessonFree){<span class="pill gold"><app-icon name="gift" [size]="14"/>1er cours offert</span>}</div>
            <h1>{{t.firstName}} {{t.lastName}}</h1>
            <p class="lead">{{t.headline||'Enseignant Profa'}}</p>
            <div class="rating">@if(t.reviewCount){<span class="stars">{{stars(t.ratingAvg)}}</span> <b>{{t.ratingAvg}}</b> · {{t.reviewCount}} avis}@else{<span class="new-badge">Nouveau sur Profa</span>}<span>· {{t.city||'Mali'}}{{t.district?' — '+t.district:''}}</span></div>
          </div>
-       </article>
+       </div>
        @if(t.introVideoUrl){<article class="card"><h3>Vidéo de présentation</h3><a class="text-link" [href]="t.introVideoUrl" target="_blank" rel="noopener">Regarder la vidéo <app-icon name="arrow" [size]="16"/></a></article>}
        <article class="card"><h3>À propos</h3><p class="prewrap">{{t.bio||'Cet enseignant n’a pas encore rédigé sa présentation.'}}</p></article>
        @if(t.certifiedSubjects?.length){<article class="card"><h3>Matières certifiées par Profa</h3><p class="muted small">Test de connaissances réussi sur la plateforme.</p><div class="tag-row">@for(c of t.certifiedSubjects;track c){<span class="pill gold"><app-icon name="check" [size]="14"/>{{c}}</span>}</div></article>}
@@ -39,9 +40,15 @@ import {LEVELS,MODES,REPORT_REASONS,initials,list,modes,stars} from '../core/lab
          <div><small>Disponibilités</small><strong class="prewrap">{{t.availabilityJson||'À convenir par message'}}</strong></div>
        </article>
        <article class="card">
-         <div class="section-row"><h3>Avis des parents et élèves</h3>@if(t.reviewCount){<span class="stars big">{{stars(t.ratingAvg)}} {{t.ratingAvg}}/5</span>}</div>
+         <div class="section-row"><h3>Avis des familles</h3>@if(t.reviewCount){<span class="stars big">{{stars(t.ratingAvg)}} {{t.ratingAvg}}/5</span>}</div>
+         @if(summary?.count){
+           <div class="crit-summary">
+             @for(c of summary.criteria;track c.key){@if(c.average!=null){<div class="crit"><span>{{c.label}}</span><span class="crit-bar"><span [style.width.%]="c.average*20"></span></span><b>{{fmt(c.average)}}</b></div>}}
+             @if(summary.recommendRate!=null){<p class="rec-line"><b>{{summary.recommendRate}} %</b> des familles recommandent {{t.firstName}}.</p>}
+           </div>
+         }
          @for(r of reviews;track r.id){
-           <div class="review"><div class="review-head"><strong>{{r.authorName}}</strong><span class="stars">{{stars(r.rating)}}</span><small>{{r.createdAt | date:'d MMM y'}}</small></div>@if(r.comment){<p>{{r.comment}}</p>}</div>
+           <div class="review"><div class="review-head"><strong>{{r.authorName}}</strong>@if(r.reviewer==='ELEVE'){<span class="pill soft">Élève</span>}<span class="stars">{{stars(r.rating)}}</span><small>{{r.createdAt | date:'d MMM y'}}</small></div>@if(r.comment){<p>{{r.comment}}</p>}@if(r.teacherReply){<div class="reply"><b>Réponse de {{t.firstName}}</b>{{r.teacherReply}}</div>}</div>
          } @empty {<p class="empty-inline">Pas encore d’avis. Les avis sont publiés uniquement après un cours terminé.</p>}
        </article>
      </div>
@@ -108,9 +115,11 @@ import {LEVELS,MODES,REPORT_REASONS,initials,list,modes,stars} from '../core/lab
  }`
 })
 export class TeacherDetailComponent implements OnInit{
+ net=inject(NetworkService);
+ fmt(v:number){return String(v).replace('.',',')}
  api=inject(ApiService);auth=inject(AuthService);route=inject(ActivatedRoute);router=inject(Router);title=inject(Title);
  LEVELS=LEVELS;MODES=MODES;stars=stars;L=list;M=modes;
- t:any=null;reviews:any[]=[];error='';ok='';actionError='';busy=false;panel='book';
+ t:any=null;reviews:any[]=[];summary:any=null;error='';ok='';actionError='';busy=false;panel='book';
  today=new Date().toISOString().slice(0,10);
  b:any={date:'',time:'17:00',duration:60,mode:'ONLINE',address:''};
  r:any={subject:'',level:'',budget:null,notes:''};
@@ -126,7 +135,8 @@ export class TeacherDetailComponent implements OnInit{
   this.api.get<any>(`/api/v1/teachers/${id}`).subscribe({
    next:t=>{this.t=t;this.title.setTitle(`${t.firstName} ${t.lastName} — ${t.headline||'Enseignant'} — Profa`);
     this.b.mode=this.teacherModes()[0];this.r.subject=this.subjects()[0]||'';this.r.budget=t.hourlyRate;
-    this.api.get<any[]>(`/api/v1/reviews/teacher/${t.userId}`).subscribe({next:x=>this.reviews=x,error:()=>{}})},
+    this.api.get<any[]>(`/api/v1/reviews/teacher/${t.userId}`).subscribe({next:x=>this.reviews=x,error:()=>{}});
+    if(t.reviewCount)this.api.get<any>(`/api/v1/reviews/teacher/${t.userId}/summary`).subscribe({next:x=>this.summary=x,error:()=>{}})},
    error:e=>this.error=e?.status===404?'Ce profil n’existe pas ou n’est plus disponible.':'Impossible de charger ce profil.'
   });
  }

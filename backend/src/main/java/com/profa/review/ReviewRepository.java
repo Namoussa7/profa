@@ -16,4 +16,11 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
 
     @Query("select coalesce(avg(r.rating), 0.0) from Review r where r.teacherId = :t")
     double averageFor(@Param("t") UUID teacherId);
+
+    /** One row per teacher: id, count, overall, pedagogy, punctuality, communication, progress, recommend count, recommend answers. */
+    @Query("""
+        select r.teacherId, count(r), avg(r.rating), avg(r.pedagogy), avg(r.punctuality), avg(r.communication), avg(r.progress),
+               sum(case when r.wouldRecommend = true then 1 else 0 end), count(r.wouldRecommend)
+        from Review r group by r.teacherId""")
+    List<Object[]> qualityByTeacher();
 }

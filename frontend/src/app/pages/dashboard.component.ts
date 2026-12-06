@@ -155,7 +155,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
          <div class="row-actions">
            @if(role==='PARENT'){
              @if(b.paymentStatus!=='PAID'&&b.status!=='CANCELLED'){<button class="btn small" (click)="payFor=b.id;payMethod='ORANGE_MONEY'">Payer</button>}
-             @if(b.status==='COMPLETED'&&!b.reviewed){<button class="btn small gold" (click)="reviewFor=b.id;review={rating:5,comment:''}"><app-icon name="star" [size]="16"/>Laisser un avis</button>}
+             @if(b.status==='COMPLETED'&&!b.reviewed){<button class="btn small gold" (click)="reviewFor=b.id;review=newReview()"><app-icon name="star" [size]="16"/>Laisser un avis</button>}
            } @else {
              @if(b.status==='PENDING_PAYMENT'){<button class="btn small" (click)="bookingStatus(b,'CONFIRMED')">Confirmer</button>}
              @if(b.status==='CONFIRMED'){<button class="btn small" (click)="bookingStatus(b,'COMPLETED')">Cours terminé</button>}
@@ -170,10 +170,22 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            </form>
          }
          @if(reviewFor===b.id){
-           <form class="inline-form" (ngSubmit)="sendReview(b)">
-             <div class="star-input" role="radiogroup" aria-label="Note">@for(n of [1,2,3,4,5];track n){<button type="button" role="radio" [attr.aria-checked]="review.rating===n" [class.on]="n<=review.rating" (click)="review.rating=n">★</button>}</div>
-             <textarea name="comment" rows="2" [(ngModel)]="review.comment" placeholder="Votre expérience avec cet enseignant…"></textarea>
-             <button class="btn small">Publier l’avis</button><button type="button" class="text-link" (click)="reviewFor=null">Annuler</button>
+           <form class="review-form" (ngSubmit)="sendReview(b)">
+             <fieldset class="who-row"><legend>Qui donne son avis ?</legend>
+               <label><input type="radio" name="reviewer" value="PARENT" [(ngModel)]="review.reviewer">Le parent</label>
+               <label><input type="radio" name="reviewer" value="ELEVE" [(ngModel)]="review.reviewer">L’élève</label>
+             </fieldset>
+             @for(c of criteria;track c.key){
+               <div class="crit-input"><span>{{c.label}}<small>{{c.hint}}</small></span><div class="star-input" role="radiogroup" [attr.aria-label]="c.label">@for(n of [1,2,3,4,5];track n){<button type="button" role="radio" [attr.aria-checked]="review[c.key]===n" [class.on]="n<=review[c.key]" (click)="review[c.key]=n" [attr.aria-label]="n+' sur 5'">★</button>}</div></div>
+             }
+             <div class="crit-input"><span>Note globale</span><div class="star-input" role="radiogroup" aria-label="Note globale">@for(n of [1,2,3,4,5];track n){<button type="button" role="radio" [attr.aria-checked]="review.rating===n" [class.on]="n<=review.rating" (click)="review.rating=n" [attr.aria-label]="n+' sur 5'">★</button>}</div></div>
+             <fieldset class="who-row"><legend>Recommanderiez-vous cet enseignant à une autre famille ?</legend>
+               <label><input type="radio" name="rec" [value]="true" [(ngModel)]="review.wouldRecommend">Oui</label>
+               <label><input type="radio" name="rec" [value]="false" [(ngModel)]="review.wouldRecommend">Non</label>
+             </fieldset>
+             <textarea name="comment" rows="3" [(ngModel)]="review.comment" placeholder="Ce qui s’est bien passé, ce qui pourrait être amélioré…"></textarea>
+             <p class="hint">Votre avis est publié avec votre prénom et l’initiale de votre nom. L’enseignant peut y répondre.</p>
+             <div class="save-row"><button type="button" class="text-link" (click)="reviewFor=null">Annuler</button><button class="btn small">Publier l’avis</button></div>
            </form>
          }
        </div>
@@ -199,6 +211,10 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
 
    @if(role==='TEACHER'){
+   <div class="coach-links">
+     <a routerLink="/qualite"><span class="h-ic"><app-icon name="star" [size]="18"/></span><span><b>Qualité de mes cours</b><small>Notes détaillées des familles et des élèves, réponses aux avis</small></span><app-icon name="arrow" [size]="18"/></a>
+     <a routerLink="/accompagnement"><span class="h-ic"><app-icon name="book" [size]="18"/></span><span><b>Formations et ressources</b><small>Leçons courtes et fiches à imprimer pour vos cours</small></span><app-icon name="arrow" [size]="18"/></a>
+   </div>
    <div class="modern-dash-grid">
      <article class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="file" [size]="18"/></span>Tous mes documents</h3><small>Pièces complémentaires (facultatives) : identité, attestations…</small></div></div>
@@ -251,7 +267,13 @@ export class DashboardComponent implements OnInit{
  role=this.auth.role();
  bookings:any[]=[];requests:any[]=[];favorites:any[]=[];documents:any[]=[];applications:any[]=[];jobs:any[]=[];applicants:any[]=[];
  profile:any=null;completion=0;unreadMessages=0;flash='';error='';
- payFor:string|null=null;payMethod='ORANGE_MONEY';reviewFor:string|null=null;review:any={rating:5,comment:''};
+ payFor:string|null=null;payMethod='ORANGE_MONEY';reviewFor:string|null=null;review:any={};
+ criteria=[
+  {key:'pedagogy',label:'Clarté des explications',hint:'L’élève comprend ce qui est expliqué'},
+  {key:'punctuality',label:'Ponctualité',hint:'À l’heure, prévient en cas d’empêchement'},
+  {key:'communication',label:'Communication',hint:'Donne des nouvelles, répond aux questions'},
+  {key:'progress',label:'Progrès de l’élève',hint:'Résultats, confiance, autonomie'}];
+ newReview(){return {rating:0,pedagogy:0,punctuality:0,communication:0,progress:0,wouldRecommend:null,reviewer:'PARENT',comment:''}}
  doc:any={type:'ID_CARD'};uploading:{[k:string]:boolean}={};docsLoaded=false;openJob:string|null=null;
 
  ngOnInit(){
@@ -388,7 +410,10 @@ export class DashboardComponent implements OnInit{
    next:p=>{this.payFor=null;this.ok(this.payMethod==='CASH'?`Paiement en espèces enregistré (réf. ${p.externalReference}). Réglez l’enseignant au début du cours.`:`Paiement initié (réf. ${p.externalReference}). Il sera confirmé dès réception par ${PAY_METHODS[this.payMethod]}.`);this.load()},
    error:e=>this.ko(e)});
  }
- sendReview(b:any){this.api.post('/api/v1/reviews',{bookingId:b.id,...this.review}).subscribe({next:()=>{this.reviewFor=null;this.ok('Merci pour votre avis !');this.load()},error:e=>this.ko(e)})}
+ sendReview(b:any){
+  const r=this.review;if(!r.rating){this.ko({error:{message:'Choisissez une note globale.'}});return}
+  const body={...r,bookingId:b.id};for(const c of this.criteria)if(!body[c.key])body[c.key]=null;
+  this.api.post('/api/v1/reviews',body).subscribe({next:()=>{this.reviewFor=null;this.ok('Merci pour votre avis !');this.load()},error:e=>this.ko(e)})}
  message(userId:string){this.api.post<any>('/api/v1/messaging/conversations',{userId}).subscribe({next:c=>this.router.navigate(['/messages',c.id]),error:e=>this.ko(e)})}
  docFor(t:string){return this.documents.find(d=>d.type===t)}
  docOk(t:string){const d=this.docFor(t);return !!d&&d.hasFile&&d.status!=='REJECTED'}
