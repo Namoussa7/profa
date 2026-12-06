@@ -1,10 +1,12 @@
 spring:
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:profa}}
-    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:profa}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:profa}}
+    # Vercel + Neon: the Neon integration injects PGHOST_UNPOOLED, PGDATABASE, PGUSER and PGPASSWORD.
+    # The unpooled host is used because Flyway needs session-level locks.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${PGHOST_UNPOOLED:${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}}/${PGDATABASE:${POSTGRES_DB:profa}}?sslmode=${PGSSLMODE:prefer}}
+    username: ${SPRING_DATASOURCE_USERNAME:${PGUSER:${POSTGRES_USER:profa}}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${PGPASSWORD:${POSTGRES_PASSWORD:profa}}}
     hikari:
-      maximum-pool-size: ${DB_MAX_POOL_SIZE:10}
+      maximum-pool-size: ${DB_MAX_POOL_SIZE:5}
       minimum-idle: ${DB_MIN_IDLE:2}
       connection-timeout: 10000
       max-lifetime: 1500000
@@ -45,11 +47,11 @@ app:
     secret: ${JWT_SECRET:change-this-secret-to-at-least-32-characters-long}
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://profa-mali.vercel.app,http://localhost:4200,http://localhost}
   payments:
     # Shared secret expected in the X-Webhook-Secret header of payment provider callbacks.
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
-  frontend-url: ${APP_FRONTEND_URL:https://profa-frontend-v2.onrender.com}
+  frontend-url: ${APP_FRONTEND_URL:https://profa-mali.vercel.app}
   mail:
     # SMTP (Brevo, Mailjet, Gmail…). Leave MAIL_HOST empty to disable e-mails.
     host: ${MAIL_HOST:}
