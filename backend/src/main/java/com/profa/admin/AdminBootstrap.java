@@ -23,7 +23,7 @@ public class AdminBootstrap implements CommandLineRunner {
     @Value("${app.bootstrap-admin.first-name:Admin}")
     private String firstName;
 
-    @Value("${app.bootstrap-admin.last-name:PROFA}")
+    @Value("${app.bootstrap-admin.last-name:KalanLink}")
     private String lastName;
 
     public AdminBootstrap(
@@ -41,7 +41,7 @@ public class AdminBootstrap implements CommandLineRunner {
                 || adminPassword == null || adminPassword.isBlank()) {
 
             System.out.println(
-                    "[PROFA] Bootstrap ADMIN désactivé : "
+                    "[KALANLINK] Bootstrap ADMIN désactivé : "
                     + "APP_BOOTSTRAP_ADMIN_EMAIL/PASSWORD non configurés."
             );
             return;
@@ -51,7 +51,7 @@ public class AdminBootstrap implements CommandLineRunner {
 
         if (users.findByEmailIgnoreCase(email).isPresent()) {
             System.out.println(
-                    "[PROFA] ADMIN déjà présent : " + email
+                    "[KALANLINK] ADMIN déjà présent : " + email
             );
             return;
         }
@@ -69,7 +69,7 @@ public class AdminBootstrap implements CommandLineRunner {
         users.save(admin);
 
         System.out.println(
-                "[PROFA] Premier compte ADMIN créé : " + email
+                "[KALANLINK] Premier compte ADMIN créé : " + email
         );
     }
 }

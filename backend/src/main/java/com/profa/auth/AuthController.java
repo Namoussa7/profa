@@ -96,7 +96,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou mot de passe incorrect");
         }
         if (!u.isEnabled()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce compte a été désactivé. Contactez le support Profa.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce compte a été désactivé. Contactez le support KalanLink.");
         }
         u.setLastLoginAt(java.time.Instant.now());
         users.save(u);

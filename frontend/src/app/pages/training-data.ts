@@ -81,7 +81,7 @@ export const MODULES:Module[]=[
   lessons:[
    {id:'apres-cours',title:'Un message après chaque cours',minutes:2,body:[
     'Deux phrases suffisent : « Aujourd’hui nous avons revu les équations. Awa a bien compris la méthode, il reste à s’entraîner sur les problèmes. »',
-    'Envoyez-le le jour même, par la messagerie Profa ou WhatsApp selon ce que préfère la famille.'],
+    'Envoyez-le le jour même, par la messagerie KalanLink ou WhatsApp selon ce que préfère la famille.'],
     todo:'Envoyez un message à la famille après votre prochain cours.'},
    {id:'difficultes',title:'Parler d’une difficulté',minutes:3,body:[
     'Si l’élève ne fait pas ses devoirs, arrive fatigué ou ne progresse pas, prévenez la famille tôt, avant que la situation ne s’installe.',
@@ -93,7 +93,7 @@ export const MODULES:Module[]=[
   lessons:[
    {id:'trajets',title:'Organiser sa semaine et ses trajets',minutes:3,body:[
     'Regroupez vos élèves par quartier pour limiter les déplacements. Prévoyez une marge de 20 minutes aux heures de pointe et en saison des pluies.',
-    'Gardez votre calendrier Profa à jour : les familles ne peuvent réserver que les créneaux où vous êtes vraiment libre.'],
+    'Gardez votre calendrier KalanLink à jour : les familles ne peuvent réserver que les créneaux où vous êtes vraiment libre.'],
     todo:'Mettez à jour vos disponibilités dans votre profil.'},
    {id:'prevenir',title:'Prévenir à temps',minutes:2,body:[
     'Un retard annoncé à l’avance est presque toujours accepté. Un retard non annoncé abîme la confiance, même s’il est court.',

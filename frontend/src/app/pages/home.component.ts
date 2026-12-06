@@ -92,7 +92,7 @@ import {CITIES,SUBJECTS,initials,list,stars} from '../core/labels';
   <h2>Questions fréquentes</h2>
   <div class="faq2">
    <details><summary>Combien coûte un cours ?</summary><p>Chaque enseignant fixe son tarif horaire, affiché sur son profil. Beaucoup proposent le premier cours gratuitement.</p></details>
-   <details><summary>Comment savoir si un enseignant est sérieux ?</summary><p>Regardez les badges « Vérifié » et « Certifié Profa », puis les avis laissés par les familles après un cours terminé.</p></details>
+   <details><summary>Comment savoir si un enseignant est sérieux ?</summary><p>Regardez les badges « Vérifié » et « Certifié KalanLink », puis les avis laissés par les familles après un cours terminé.</p></details>
    <details><summary>Quels moyens de paiement sont acceptés ?</summary><p>Orange Money, Moov Money, Wave, ou espèces remises à l’enseignant.</p></details>
    <details><summary>Je peux annuler un cours ?</summary><p>Oui, l’annulation est gratuite tant que le cours n’a pas commencé.</p></details>
   </div>

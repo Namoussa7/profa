@@ -19,7 +19,7 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Business model: commission on lessons paid through Profa, monthly plans for schools,
+ * Business model: commission on lessons paid through KalanLink, monthly plans for schools,
  * and payouts of the teachers' share. While monetization is disabled (launch phase), everything is free.
  */
 @Service
@@ -179,7 +179,7 @@ public class BillingService {
 
     // ------------------------------------------------------------------ commission
 
-    /** Hours of completed lessons given through Profa (drives the loyalty rate). */
+    /** Hours of completed lessons given through KalanLink (drives the loyalty rate). */
     public double completedHours(UUID teacherId) {
         return bookings.findByTeacherIdOrderByStartsAtDesc(teacherId).stream()
                 .filter(b -> "COMPLETED".equals(b.getStatus()) && b.getStartsAt() != null && b.getEndsAt() != null)
@@ -229,7 +229,7 @@ public class BillingService {
         due.forEach(p -> p.setPayoutId(saved.getId()));
         payments.saveAll(due);
         notifications.notify(teacherId, "BILLING", "Versement effectué",
-                "Profa vous a versé " + amount + " FCFA" + (method == null ? "" : " par " + method) + ".", "/dashboard");
+                "KalanLink vous a versé " + amount + " FCFA" + (method == null ? "" : " par " + method) + ".", "/dashboard");
         return saved;
     }
 }

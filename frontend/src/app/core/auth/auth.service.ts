@@ -28,7 +28,7 @@ export class AuthService{
   localStorage.setItem('profa_token',token);localStorage.setItem('profa_user',JSON.stringify(user));this.user=user;
  }
  updateNames(firstName:string,lastName:string){if(!this.user)return;this.user={...this.user,firstName,lastName};localStorage.setItem('profa_user',JSON.stringify(this.user))}
- /** Clears only Profa keys (not the whole origin storage). */
+ /** Clears only KalanLink keys (not the whole origin storage). */
  clear(){localStorage.removeItem('profa_token');localStorage.removeItem('profa_user');this.user=null}
  logout(redirect='/'){this.clear();this.router.navigateByUrl(redirect)}
  expired(){const exp=decode(this.token())?.exp;return !exp||exp*1000<Date.now()}

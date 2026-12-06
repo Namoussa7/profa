@@ -18,7 +18,7 @@ import {NetworkService} from './core/network.service';
  <a class="skip-link" href="#main">Aller au contenu</a>
  <header class="nav">
   <div class="nav-inner">
-   <a routerLink="/" class="nav-brand" aria-label="Profa, accueil"><app-logo [size]="34"/></a>
+   <a routerLink="/" class="nav-brand" aria-label="KalanLink, accueil"><app-logo [size]="36" [tagline]="true"/></a>
    <nav class="nav-links" aria-label="Navigation principale">
     <a routerLink="/enseignants" routerLinkActive="on">Trouver un enseignant</a>
     @if(showJobs()){<a routerLink="/emplois" routerLinkActive="on">Offres d’emploi</a>}
@@ -27,7 +27,7 @@ import {NetworkService} from './core/network.service';
    </nav>
    <div class="nav-right">
     @if(!auth.isLogged()){
-     <a routerLink="/inscription" [queryParams]="{role:'TEACHER'}" class="text-link hide-sm">Devenir enseignant</a>
+     <a routerLink="/inscription" [queryParams]="{role:'TEACHER'}" class="text-link hide-sm hide-md">Devenir enseignant</a>
      <a routerLink="/connexion" class="text-link hide-sm">Connexion</a>
      <a routerLink="/inscription" class="btn small hide-sm">S’inscrire</a>
     } @else {
@@ -70,14 +70,18 @@ import {NetworkService} from './core/network.service';
   </div>
  </header>
  <div class="drawer" [class.open]="menuOpen" (click)="menuOpen=false">
+  @if(!auth.isLogged()){
+   <div class="drawer-actions">
+    <a routerLink="/connexion" class="btn ghost">Connexion</a>
+    <a routerLink="/inscription" class="btn">S’inscrire</a>
+   </div>
+  }
   <a routerLink="/enseignants"><app-icon name="search"/>Trouver un enseignant</a>
   @if(showJobs()){<a routerLink="/emplois"><app-icon name="briefcase"/>Offres d’emploi</a>}
   <a routerLink="/tarifs"><app-icon name="wallet"/>Tarifs</a>
   <a routerLink="/comment-ca-marche"><app-icon name="help"/>Comment ça marche</a>
   @if(!auth.isLogged()){
    <a routerLink="/inscription" [queryParams]="{role:'TEACHER'}"><app-icon name="cap"/>Devenir enseignant</a>
-   <a routerLink="/inscription" class="btn">S’inscrire</a>
-   <a routerLink="/connexion" class="btn ghost">Connexion</a>
   } @else {
    <a [routerLink]="auth.home()"><app-icon name="grid"/>{{auth.role()==='ADMIN'?'Administration':'Mon espace'}}</a>
    @if(auth.role()==='TEACHER'){<a routerLink="/accompagnement"><app-icon name="book"/>Formations et ressources</a><a routerLink="/qualite"><app-icon name="star"/>Qualité de mes cours</a><a routerLink="/certification"><app-icon name="shield"/>Certification</a>}
@@ -92,12 +96,12 @@ import {NetworkService} from './core/network.service';
  <main id="main"><router-outlet/></main>
  <footer class="site-footer">
   <div class="footer-cols">
-   <div><a routerLink="/" aria-label="Profa, accueil"><app-logo [size]="32"/></a><p>Cours particuliers et recrutement d’enseignants au Mali. Bamako, Ségou, Sikasso et en ligne.</p></div>
+   <div><a routerLink="/" aria-label="KalanLink, accueil"><app-logo [size]="32" [tagline]="true"/></a><p>Cours particuliers et recrutement d’enseignants au Mali. Bamako, Ségou, Sikasso et en ligne.</p></div>
    <div><h4>Familles</h4><ul><li><a routerLink="/enseignants">Trouver un enseignant</a></li><li><a routerLink="/comment-ca-marche">Comment ça marche</a></li><li><a routerLink="/tarifs">Tarifs</a></li></ul></div>
-   <div><h4>Enseignants</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'TEACHER'}">Donner des cours</a></li><li><a routerLink="/emplois">Offres d’emploi</a></li><li><a routerLink="/certification">Certification Profa</a></li></ul></div>
+   <div><h4>Enseignants</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'TEACHER'}">Donner des cours</a></li><li><a routerLink="/emplois">Offres d’emploi</a></li><li><a routerLink="/certification">Certification KalanLink</a></li></ul></div>
    <div><h4>Écoles</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'SCHOOL'}">Publier une offre</a></li><li><a routerLink="/tarifs">Abonnements</a></li></ul></div>
   </div>
-  <div class="footer-base"><span>© {{year}} Profa</span><span>Paiement Orange Money, Moov Money, Wave ou espèces</span></div>
+  <div class="footer-base"><span>© {{year}} KalanLink</span><span>Paiement Orange Money, Moov Money, Wave ou espèces</span></div>
  </footer>
  @if(auth.isLogged()){
  <nav class="tabbar" aria-label="Navigation mobile">
@@ -154,7 +158,7 @@ export class AppComponent implements OnInit,OnDestroy{
  sectionOf(url:string){
   const seg=url.split(/[/?#]/)[1]||'';
   return ({'':'Accueil',dashboard:'Mon espace',admin:'Administration',enseignants:'Enseignants',emplois:'Emplois',messages:'Messages',
-   notifications:'Notifications',profil:'Mon profil',certification:'Certification',tarifs:'Tarifs','comment-ca-marche':'Aide',connexion:'Connexion',inscription:'Inscription','mot-de-passe-oublie':'Mot de passe',reinitialiser:'Mot de passe'} as any)[seg]||'Profa';
+   notifications:'Notifications',profil:'Mon profil',certification:'Certification',tarifs:'Tarifs','comment-ca-marche':'Aide',connexion:'Connexion',inscription:'Inscription','mot-de-passe-oublie':'Mot de passe',reinitialiser:'Mot de passe'} as any)[seg]||'KalanLink';
  }
  initials(){const u=this.auth.user;return ((u?.firstName||'?').charAt(0)+(u?.lastName||'').charAt(0)).toUpperCase()}
  profileLabel(){return this.auth.role()==='TEACHER'?'Mon profil enseignant':this.auth.role()==='SCHOOL'?'Fiche de l’école':'Mon profil'}

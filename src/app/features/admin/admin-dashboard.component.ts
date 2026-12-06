@@ -90,10 +90,10 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    <h2 class="glance">Indicateurs clés</h2>
    <div class="ring-row">
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="cap" [size]="18"/></span><div><strong>Enseignants visibles</strong><small>Dossier complet et validé</small></div></div>
-       <div class="ring-card-body"><app-ring [value]="ratio(stats.teachersPublic,stats.teachers)" color="#0e8a5f" label="Enseignants visibles"/><ul><li><span>Visibles</span><b>{{stats.teachersPublic|number}}</b></li><li><span>À vérifier</span><b>{{stats.pendingTeachers|number}}</b></li></ul></div>
+       <div class="ring-card-body"><app-ring [value]="ratio(stats.teachersPublic,stats.teachers)" color="#0E4D4A" label="Enseignants visibles"/><ul><li><span>Visibles</span><b>{{stats.teachersPublic|number}}</b></li><li><span>À vérifier</span><b>{{stats.pendingTeachers|number}}</b></li></ul></div>
        <button class="text-link" (click)="go('teachers')">Voir les enseignants <app-icon name="arrow" [size]="14"/></button></article>
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="users" [size]="18"/></span><div><strong>Comptes actifs</strong><small>Utilisateurs non désactivés</small></div></div>
-       <div class="ring-card-body"><app-ring [value]="ratio(stats.activeUsers,stats.users)" color="#e0a800" label="Comptes actifs"/><ul><li><span>Actifs</span><b>{{stats.activeUsers|number}}</b></li><li><span>Parents</span><b>{{stats.parents|number}}</b></li></ul></div>
+       <div class="ring-card-body"><app-ring [value]="ratio(stats.activeUsers,stats.users)" color="#D98F1C" label="Comptes actifs"/><ul><li><span>Actifs</span><b>{{stats.activeUsers|number}}</b></li><li><span>Parents</span><b>{{stats.parents|number}}</b></li></ul></div>
        <button class="text-link" (click)="go('users')">Gérer les comptes <app-icon name="arrow" [size]="14"/></button></article>
      <article class="ring-card"><div class="ring-card-head"><span class="kpi-ic"><app-icon name="wallet" [size]="18"/></span><div><strong>Paiements confirmés</strong><small>Sur tous les paiements</small></div></div>
        <div class="ring-card-body"><app-ring [value]="ratio(stats.payments-stats.pendingPayments,stats.payments)" color="#3d4a44" label="Paiements confirmés"/><ul><li><span>En attente</span><b>{{stats.pendingPayments|number}}</b></li><li><span>Réservations à payer</span><b>{{stats.pendingBookings|number}}</b></li></ul></div>
@@ -179,7 +179,7 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    @if(tab==='certification'&&cert.settings){
    <div class="billing-kpis">
      <div class="card"><small>Tests passés</small><strong>{{cert.overview?.attempts||0}}</strong><span>{{cert.overview?.passed||0}} réussis ({{passRate()}} %)</span></div>
-     <div class="card"><small>Certifiés Profa</small><strong>{{cert.overview?.certified||0}}</strong><span>enseignants</span></div>
+     <div class="card"><small>Certifiés KalanLink</small><strong>{{cert.overview?.certified||0}}</strong><span>enseignants</span></div>
      <div class="card"><small>Vidéos à valider</small><strong>{{cert.overview?.pendingVideos||0}}</strong><span>en attente</span></div>
      <div class="card"><small>Signalements ouverts</small><strong>{{cert.overview?.openReports||0}}</strong><span>{{cert.overview?.suspended||0}} enseignant(s) suspendu(s)</span></div>
    </div>
@@ -642,7 +642,7 @@ export class AdminDashboardComponent implements OnInit{
  }
  downloadTemplate(){
   const csv='matière;niveau;question;réponse 1;réponse 2;réponse 3;réponse 4;bonne réponse\nMathématiques;Lycée (BAC);Combien vaut 7 × 8 ?;54;56;64;48;2\n';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='modele-questions-profa.csv';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));a.download='modele-questions-kalanlink.csv';a.click();
  }
  importCsv(){
   this.busy=true;this.importResult=null;
@@ -671,6 +671,6 @@ export class AdminDashboardComponent implements OnInit{
   this.modal=null;this.teacherDocs=[];
  }
  copy(){navigator.clipboard?.writeText(this.link).then(()=>{this.copied=true;setTimeout(()=>this.copied=false,2000)})}
- whatsapp(){return 'https://wa.me/?text='+encodeURIComponent('Bonjour, voici votre lien Profa pour choisir votre mot de passe (valable 60 minutes) : '+this.link)}
+ whatsapp(){return 'https://wa.me/?text='+encodeURIComponent('Bonjour, voici votre lien KalanLink pour choisir votre mot de passe (valable 60 minutes) : '+this.link)}
  actionLabel(a:string){return ({USER_CREATE:'Compte créé',USER_UPDATE:'Compte modifié',USER_ENABLE:'Compte activé',USER_BLOCK:'Compte bloqué',USER_VERIFY:'Compte vérifié',USER_UNVERIFY:'Vérification retirée',USER_ROLE:'Rôle modifié',USER_RESET_LINK:'Lien de réinitialisation généré',USER_DELETE:'Compte supprimé',TEACHER_VERIFY:'Enseignant vérifié',TEACHER_UNVERIFY:'Badge retiré',DOCUMENT_APPROVED:'Document approuvé',DOCUMENT_REJECTED:'Document refusé',DOCUMENT_PENDING:'Document remis en attente',JOB_OPEN:'Offre rouverte',JOB_CLOSED:'Offre fermée',JOB_DELETE:'Offre supprimée',REVIEW_DELETE:'Avis supprimé',BOOKING_CANCELLED:'Réservation annulée'} as any)[a]||a}
 }

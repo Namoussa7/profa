@@ -179,9 +179,9 @@ public class AdminController {
         if (in.role() == Role.TEACHER) { TeacherProfile p = new TeacherProfile(); p.setUserId(u.getId()); teachers.save(p); }
         if (in.role() == Role.SCHOOL) { SchoolProfile p = new SchoolProfile(); p.setUserId(u.getId()); schools.save(p); }
         var link = resets.createLink(u);
-        mail.send(u.getEmail(), "Profa — Votre compte a été créé",
-                "Bonjour " + u.getFirstName() + ",\n\nUn compte Profa a été créé pour vous. Choisissez votre mot de passe ici "
-                        + "(lien valable 60 minutes) :\n\n" + link.link() + "\n\nL'équipe Profa");
+        mail.send(u.getEmail(), "KalanLink — Votre compte a été créé",
+                "Bonjour " + u.getFirstName() + ",\n\nUn compte KalanLink a été créé pour vous. Choisissez votre mot de passe ici "
+                        + "(lien valable 60 minutes) :\n\n" + link.link() + "\n\nL'équipe KalanLink");
         log(a, "USER_CREATE", "USER", u.getId(), email + " (" + in.role() + ")");
         return Map.of("user", u, "resetLink", link.link(), "expiresAt", link.expiresAt(), "emailed", mail.enabled());
     }
@@ -247,9 +247,9 @@ public class AdminController {
     public Map<String, Object> resetLink(Authentication a, @PathVariable UUID id) {
         User u = user(id);
         var link = resets.createLink(u);
-        mail.send(u.getEmail(), "Profa — Réinitialisation de votre mot de passe",
-                "Bonjour " + u.getFirstName() + ",\n\nUn administrateur Profa vous envoie un lien pour choisir un nouveau mot de passe "
-                        + "(valable 60 minutes) :\n\n" + link.link() + "\n\nL'équipe Profa");
+        mail.send(u.getEmail(), "KalanLink — Réinitialisation de votre mot de passe",
+                "Bonjour " + u.getFirstName() + ",\n\nUn administrateur KalanLink vous envoie un lien pour choisir un nouveau mot de passe "
+                        + "(valable 60 minutes) :\n\n" + link.link() + "\n\nL'équipe KalanLink");
         log(a, "USER_RESET_LINK", "USER", id, u.getEmail());
         return Map.of("link", link.link(), "expiresAt", link.expiresAt(), "emailed", mail.enabled());
     }

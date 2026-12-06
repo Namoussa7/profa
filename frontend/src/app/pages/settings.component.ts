@@ -88,7 +88,7 @@ type Section='compte'|'securite'|'paiements'|'donnees'|'confidentialite';
      <h2>Économie de données</h2>
      <p class="hint">Pour les forfaits mobiles limités ou les zones où le réseau est faible.</p>
      <label class="switch-row"><input type="checkbox" [checked]="net.lite()" (change)="net.setLite($any($event.target).checked)"><span><b>Activer le mode économie de données</b>Pas de photos de profil, police du téléphone, pas d’animations, pages chargées seulement à l’ouverture, notifications vérifiées toutes les 5 minutes.</span></label>
-     @if(net.slow()&&!net.lite()){<p class="note-warn">Votre connexion semble lente@if(net.kind()){ ({{net.kind()}})}. Le mode économie de données rendra Profa plus rapide.</p>}
+     @if(net.slow()&&!net.lite()){<p class="note-warn">Votre connexion semble lente@if(net.kind()){ ({{net.kind()}})}. Le mode économie de données rendra KalanLink plus rapide.</p>}
     </div>
     <div class="panel">
      <h2>Utilisation hors connexion</h2>
@@ -97,7 +97,7 @@ type Section='compte'|'securite'|'paiements'|'donnees'|'confidentialite';
      <div class="save-row">@if(done.donnees){<span class="success">{{done.donnees}}</span>}<button type="button" class="btn ghost" (click)="clearSaved()" [disabled]="!saved">Effacer les pages enregistrées</button></div>
     </div>
     <div class="panel">
-     <h2>Installer Profa sur le téléphone</h2>
+     <h2>Installer KalanLink sur le téléphone</h2>
      <p class="hint">L’application s’installe depuis le navigateur, sans passer par un magasin d’applications, et pèse moins de 2 Mo.</p>
      <ol class="steps-plain"><li>Android (Chrome) : menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li><li>iPhone (Safari) : bouton Partager puis « Sur l’écran d’accueil ».</li></ol>
     </div>
@@ -157,7 +157,7 @@ export class SettingsComponent implements OnInit{
    error:e=>this.fail(e)});
  }
  deleteAccount(){
-  if(!confirm('Supprimer définitivement votre compte Profa ?'))return;
+  if(!confirm('Supprimer définitivement votre compte KalanLink ?'))return;
   this.busy=true;
   this.api.delete('/api/v1/profile',{password:this.deletePwd}).subscribe({next:()=>this.auth.logout('/'),error:e=>this.fail(e)});
  }

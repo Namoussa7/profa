@@ -22,15 +22,15 @@ import {LEVELS,MODES,REPORT_REASONS,initials,list,modes,stars} from '../core/lab
        <div class="detail-head">
          <div class="avatar xl">@if(t.avatarUrl&&!net.lite()){<img [src]="t.avatarUrl" alt="" decoding="async">}@else{<span>{{ini()}}</span>}</div>
          <div>
-           <div class="tag-row">@if(t.certified){<span class="badge-c"><app-icon name="shield" [size]="12"/>Certifié Profa</span>}@if(t.verified){<span class="badge-v"><app-icon name="check" [size]="12"/>Diplômes vérifiés</span>}@if(t.homeSafe){<span class="badge-v"><app-icon name="home" [size]="12"/>Casier judiciaire vérifié</span>}@if(t.trialLessonFree){<span class="pill gold"><app-icon name="gift" [size]="14"/>1er cours offert</span>}</div>
+           <div class="tag-row">@if(t.certified){<span class="badge-c"><app-icon name="shield" [size]="12"/>Certifié KalanLink</span>}@if(t.verified){<span class="badge-v"><app-icon name="check" [size]="12"/>Diplômes vérifiés</span>}@if(t.homeSafe){<span class="badge-v"><app-icon name="home" [size]="12"/>Casier judiciaire vérifié</span>}@if(t.trialLessonFree){<span class="pill gold"><app-icon name="gift" [size]="14"/>1er cours offert</span>}</div>
            <h1>{{t.firstName}} {{t.lastName}}</h1>
-           <p class="lead">{{t.headline||'Enseignant Profa'}}</p>
-           <div class="rating">@if(t.reviewCount){<span class="stars">{{stars(t.ratingAvg)}}</span> <b>{{t.ratingAvg}}</b> · {{t.reviewCount}} avis}@else{<span class="new-badge">Nouveau sur Profa</span>}<span>· {{t.city||'Mali'}}{{t.district?' — '+t.district:''}}</span></div>
+           <p class="lead">{{t.headline||'Enseignant KalanLink'}}</p>
+           <div class="rating">@if(t.reviewCount){<span class="stars">{{stars(t.ratingAvg)}}</span> <b>{{t.ratingAvg}}</b> · {{t.reviewCount}} avis}@else{<span class="new-badge">Nouveau sur KalanLink</span>}<span>· {{t.city||'Mali'}}{{t.district?' — '+t.district:''}}</span></div>
          </div>
        </div>
        @if(t.introVideoUrl){<article class="card"><h3>Vidéo de présentation</h3><a class="text-link" [href]="t.introVideoUrl" target="_blank" rel="noopener">Regarder la vidéo <app-icon name="arrow" [size]="16"/></a></article>}
        <article class="card"><h3>À propos</h3><p class="prewrap">{{t.bio||'Cet enseignant n’a pas encore rédigé sa présentation.'}}</p></article>
-       @if(t.certifiedSubjects?.length){<article class="card"><h3>Matières certifiées par Profa</h3><p class="muted small">Test de connaissances réussi sur la plateforme.</p><div class="tag-row">@for(c of t.certifiedSubjects;track c){<span class="pill gold"><app-icon name="check" [size]="14"/>{{c}}</span>}</div></article>}
+       @if(t.certifiedSubjects?.length){<article class="card"><h3>Matières certifiées par KalanLink</h3><p class="muted small">Test de connaissances réussi sur la plateforme.</p><div class="tag-row">@for(c of t.certifiedSubjects;track c){<span class="pill gold"><app-icon name="check" [size]="14"/>{{c}}</span>}</div></article>}
        <article class="card facts">
          <div><small>Matières</small><div class="tag-row">@for(s of L(t.subjects);track s){<span class="pill">{{s}}</span>}@empty{<span class="muted">Non renseigné</span>}</div></div>
          <div><small>Niveaux</small><div class="tag-row">@for(s of L(t.levels);track s){<span class="pill soft">{{s}}</span>}@empty{<span class="muted">Tous niveaux</span>}</div></div>
@@ -101,7 +101,7 @@ import {LEVELS,MODES,REPORT_REASONS,initials,list,modes,stars} from '../core/lab
    <div class="modal" role="dialog" aria-modal="true" aria-label="Signaler" (click)="$event.stopPropagation()">
      <button class="modal-close" (click)="reportOpen=false" aria-label="Fermer"><app-icon name="x" [size]="18"/></button>
      <h2>Signaler un problème</h2>
-     <p class="muted">Votre signalement est confidentiel et examiné par l’équipe Profa. En cas de danger immédiat, contactez les autorités.</p>
+     <p class="muted">Votre signalement est confidentiel et examiné par l’équipe KalanLink. En cas de danger immédiat, contactez les autorités.</p>
      @if(reportDone){<div class="result-panel ok"><app-icon name="check" [size]="22"/><div><strong>Merci</strong><p>{{reportDone}}</p></div></div>}
      @else{
      <form class="stack" (ngSubmit)="sendReport()">
@@ -133,7 +133,7 @@ export class TeacherDetailComponent implements OnInit{
  ngOnInit(){this.route.paramMap.subscribe(p=>this.load(p.get('id')!))}
  load(id:string){
   this.api.get<any>(`/api/v1/teachers/${id}`).subscribe({
-   next:t=>{this.t=t;this.title.setTitle(`${t.firstName} ${t.lastName} — ${t.headline||'Enseignant'} — Profa`);
+   next:t=>{this.t=t;this.title.setTitle(`${t.firstName} ${t.lastName} — ${t.headline||'Enseignant'} — KalanLink`);
     this.b.mode=this.teacherModes()[0];this.r.subject=this.subjects()[0]||'';this.r.budget=t.hourlyRate;
     this.api.get<any[]>(`/api/v1/reviews/teacher/${t.userId}`).subscribe({next:x=>this.reviews=x,error:()=>{}});
     if(t.reviewCount)this.api.get<any>(`/api/v1/reviews/teacher/${t.userId}/summary`).subscribe({next:x=>this.summary=x,error:()=>{}})},

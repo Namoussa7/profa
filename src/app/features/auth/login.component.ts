@@ -11,11 +11,11 @@ import {errorMessage} from '../../core/api.service';
  imports:[LogoComponent,IconComponent,FormsModule,RouterLink],
  template:`
  <section class="auth auth-modern">
-   <div class="auth-visual"><div class="eyebrow">BIENVENUE SUR PROFA</div><h1>Apprenez.<br><span>Progressez.</span><br>Réussissez.</h1><p>Retrouvez vos cours, vos échanges et vos opportunités dans un seul espace.</p><div class="auth-points"><span><app-icon name="shield" [size]="16"/>Profils vérifiés</span><span><app-icon name="star" [size]="16"/>Avis authentiques</span><span><app-icon name="wallet" [size]="16"/>Paiement Mobile Money</span></div></div>
+   <div class="auth-visual"><div class="eyebrow">BIENVENUE SUR KALANLINK</div><h1>Le savoir<br><span>nous rapproche.</span></h1><p>Retrouvez vos cours, vos échanges et vos opportunités dans un seul espace.</p><div class="auth-points"><span><app-icon name="shield" [size]="16"/>Profils vérifiés</span><span><app-icon name="star" [size]="16"/>Avis authentiques</span><span><app-icon name="wallet" [size]="16"/>Paiement Mobile Money</span></div></div>
    <div class="auth-card">
      <div class="auth-card-head"><app-logo [size]="48" [word]="false"/><div><div class="eyebrow">VOTRE ESPACE</div><h2>Connexion</h2></div></div>
      @if(expired){<p class="notice">Votre session a expiré. Reconnectez-vous pour continuer.</p>}
-     <p class="auth-subtitle">Connectez-vous pour continuer votre expérience Profa.</p>
+     <p class="auth-subtitle">Connectez-vous pour continuer votre expérience KalanLink.</p>
      <form (ngSubmit)="submit()" #f="ngForm">
        <label>Email<input name="email" type="email" autocomplete="email" [(ngModel)]="form.email" placeholder="vous@exemple.com" required email></label>
        <label>Mot de passe

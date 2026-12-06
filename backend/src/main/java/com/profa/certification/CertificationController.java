@@ -49,7 +49,7 @@ public class CertificationController {
         boolean home = p.getTeachingModes() != null && p.getTeachingModes().contains("HOME");
         List<Step> steps = new ArrayList<>(List.of(
                 new Step("DOCUMENTS", "CV et diplôme en PDF", p.isDocumentsComplete(), p.isDocumentsComplete() ? "Envoyés" : "À envoyer depuis votre espace"),
-                new Step("VERIFIED", "Documents validés par Profa", p.isVerified(), p.isVerified() ? "Badge « Vérifié »" : "En attente de vérification"),
+                new Step("VERIFIED", "Documents validés par KalanLink", p.isVerified(), p.isVerified() ? "Badge « Vérifié »" : "En attente de vérification"),
                 new Step("TEST", "Test de connaissances réussi", !certs.isEmpty(), certs.isEmpty() ? "Au moins une matière" : certs.size() + " matière(s) certifiée(s)"),
                 new Step("VIDEO", "Vidéo de présentation validée", "APPROVED".equals(p.getVideoStatus()), switch (p.getVideoStatus()) {
                     case "PENDING" -> "En cours de vérification";
@@ -82,6 +82,6 @@ public class CertificationController {
     @PreAuthorize("hasAnyRole('PARENT','SCHOOL')")
     public Map<String, String> report(Authentication a, @RequestBody Report in) {
         service.report(CurrentUser.id(a), in.teacherId(), in.reason(), in.details());
-        return Map.of("message", "Merci, votre signalement a été transmis à l'équipe Profa.");
+        return Map.of("message", "Merci, votre signalement a été transmis à l'équipe KalanLink.");
     }
 }

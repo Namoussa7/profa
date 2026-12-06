@@ -72,12 +72,12 @@ public class PasswordResetService {
         var last = tokens.findFirstByUserIdOrderByCreatedAtDesc(u.getId());
         if (last.isPresent() && last.get().getCreatedAt().isAfter(Instant.now().minus(MIN_INTERVAL))) return;
         ResetLink link = createLink(u);
-        mail.send(u.getEmail(), "Profa — Réinitialisation de votre mot de passe",
+        mail.send(u.getEmail(), "KalanLink — Réinitialisation de votre mot de passe",
                 "Bonjour " + u.getFirstName() + ",\n\n"
-                        + "Vous avez demandé à réinitialiser votre mot de passe Profa.\n"
+                        + "Vous avez demandé à réinitialiser votre mot de passe KalanLink.\n"
                         + "Cliquez sur ce lien (valable 60 minutes, utilisable une seule fois) :\n\n"
                         + link.link() + "\n\n"
-                        + "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\nL'équipe Profa");
+                        + "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\nL'équipe KalanLink");
     }
 
     @Transactional

@@ -1,6 +1,6 @@
 
 /* =====================================================================
-   PROFA — Design system v3
+   KALANLINK — Design system v3
    Bleu royal (confiance) · Marine (sérieux) · Ambre (action, chaleur)
    ===================================================================== */
 :root{
@@ -128,7 +128,7 @@ main{min-height:calc(100vh - 72px)}
 .status{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .status::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 .status.ok{background:var(--ok-50);color:var(--ok)}.status.ko{background:var(--ko-50);color:var(--ko)}.status.wait{background:var(--warn-50);color:var(--warn)}
-.stars{color:#f5a524;letter-spacing:1px}.stars.big{font-size:17px;font-weight:800}
+.stars{color:#F2A93B;letter-spacing:1px}.stars.big{font-size:17px;font-weight:800}
 .rating{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted);margin:6px 0 12px}
 .rating b{color:var(--ink)}
 .tag-row{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
@@ -352,7 +352,7 @@ main{min-height:calc(100vh - 72px)}
 .inline-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:4px}
 .inline-form input,.inline-form select,.inline-form textarea{flex:1;min-width:180px;width:auto}
 .star-input{display:flex;gap:2px}.star-input button{border:0;background:none;font-size:28px;line-height:1;color:#d5d9e6;cursor:pointer;padding:0 2px;transition:transform .1s}
-.star-input button:hover{transform:scale(1.15)}.star-input button.on{color:#f5a524}
+.star-input button:hover{transform:scale(1.15)}.star-input button.on{color:#F2A93B}
 .applicants{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:4px 16px}
 .applicants select{width:auto}
 .fav-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
@@ -656,23 +656,23 @@ footer>span{color:#7f8bb3;font-size:13px}
 
 
 /* =====================================================================
-   PROFA 3.0 — marketplace look
+   KALANLINK 3.0 — marketplace look
    White pages, one green brand colour, sober cards with 1px borders,
    a classic top navigation and an account menu.
    ===================================================================== */
 :root{
- --primary:#0e8a5f;--primary-600:#0b7250;--primary-700:#095c41;--primary-50:#eaf6f0;--primary-100:#cdebdd;
+ --primary:#0E4D4A;--primary-600:#0A3D3B;--primary-700:#082F2D;--primary-50:#E8F1F0;--primary-100:#C7DBD9;
  --navy:#14211c;--navy-2:#1d2e27;
- --accent:#ffc62e;--accent-600:#e0a800;--accent-50:#fff7dd;
- --ink:#16201c;--ink-2:#3d4a44;--muted:#66736d;--faint:#97a29c;
+ --accent:#F2A93B;--accent-600:#D98F1C;--accent-50:#FDF2E1;
+ --ink:#14201F;--ink-2:#3A4847;--muted:#5C6A68;--faint:#97a29c;
  --line:#e4e7e5;--line-2:#d3d8d5;--bg:#ffffff;--surface:#fff;--surface-2:#f6f7f6;
- --ok:#0e8a5f;--ok-50:#eaf6f0;--ko:#d33a3f;--ko-50:#fdeeee;--warn:#9a6700;--warn-50:#fff5d6;
+ --ok:#0E4D4A;--ok-50:#E8F1F0;--ko:#d33a3f;--ko-50:#fdeeee;--warn:#9a6700;--warn-50:#fff5d6;
  --r-sm:6px;--r:8px;--r-lg:12px;--r-xl:16px;
  --sh-1:none;
  --sh-2:0 2px 8px rgba(20,33,28,.06);
  --sh-3:0 8px 28px rgba(20,33,28,.14);
- --ring:0 0 0 3px rgba(14,138,95,.25);
- --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+ --ring:0 0 0 3px rgba(14,77,74,.25);
+ --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
  --wrap:1200px;
 }
 body{background:var(--bg);font:400 16px/1.55 var(--font);color:var(--ink)}
@@ -971,8 +971,9 @@ h2.glance{font-size:20px;margin:28px 0 12px}
  .drawer{display:block;position:fixed;inset:60px 0 0 0;background:#fff;z-index:59;padding:12px 16px 90px;overflow:auto;transform:translateX(100%);transition:transform .2s}
  .drawer.open{transform:none}
  .drawer a,.drawer button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:left}
- .drawer .btn{justify-content:center;margin-top:12px;border-bottom:0;color:#fff}
- .drawer .btn.ghost{color:var(--ink)}
+ .drawer-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+ .drawer .drawer-actions .btn{justify-content:center;min-height:46px;padding:10px 12px;border:1px solid var(--primary);border-radius:var(--r);background:var(--primary);color:#fff;font-weight:700}
+ .drawer .drawer-actions .btn.ghost{background:#fff;color:var(--primary);border-color:var(--line-2)}
  .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--line);z-index:60;padding-bottom:env(safe-area-inset-bottom)}
  .tabbar a{display:grid;place-items:center;align-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);position:relative}
  .tabbar a.on{color:var(--primary)}
@@ -1114,4 +1115,59 @@ html.lite .card,html.lite .panel,html.lite .rcard,html.lite .tcard,html.lite .me
  .nav,.drawer,.tabbar,.site-footer,.net-banner,.wake-banner,.no-print,.side-nav{display:none!important}
  .page{padding:0!important}.panel,.sheet{border:0!important;box-shadow:none!important;padding:0!important}
  body{font-size:12pt}
+}
+
+/* ===================== Comment ça marche ===================== */
+.how{max-width:760px}
+.how-head h1{margin:0 0 6px}
+.how-head p{margin:0 0 24px;color:var(--ink-2);font-size:17px}
+.how-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px}
+.how-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--r-lg);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink-2);cursor:pointer}
+.how-tabs button:hover{border-color:var(--primary)}
+.how-tabs button.active{border-color:var(--primary);background:var(--primary-50);color:var(--primary-700);box-shadow:inset 0 0 0 1px var(--primary)}
+.how-intro{font-size:18px;font-weight:600;margin:0 0 20px}
+.how-steps{list-style:none;margin:0;padding:0;display:grid}
+.how-steps li{display:grid;grid-template-columns:40px 1fr;gap:16px;position:relative;padding-bottom:26px}
+.how-steps li:not(:last-child)::before{content:'';position:absolute;left:19px;top:42px;bottom:4px;width:2px;background:var(--primary-100)}
+.how-steps .n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;font-weight:800;font-size:17px}
+.how-steps h2{margin:6px 0 4px;font-size:18px}
+.how-steps p{margin:0;color:var(--ink-2);font-size:16px;line-height:1.6;max-width:60ch}
+.how-good{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;margin:6px 0 22px}
+.how-good h2{margin:0 0 8px;font-size:16px}
+.how-good ul{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink-2);font-size:15px}
+.how-cta{margin-bottom:48px}
+.how-cta .btn{gap:8px}
+.how-faq{border-top:1px solid var(--line);padding-top:32px}
+.how-faq>h2{margin:0 0 8px}
+.how-faq h3{margin:22px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.how-more{margin:28px 0 0;color:var(--ink-2)}
+@media (max-width:560px){
+ .how-tabs{grid-template-columns:1fr;gap:6px}
+ .how-tabs button{justify-content:flex-start;min-height:48px}
+ .how-head p,.how-intro{font-size:16px}
+ .how-steps li{grid-template-columns:34px 1fr;gap:12px}
+ .how-steps .n{width:34px;height:34px;font-size:15px}
+ .how-steps li:not(:last-child)::before{left:16px;top:36px}
+ .how-cta .btn{width:100%;justify-content:center}
+}
+
+/* ===================== Barre de navigation : une seule ligne ===================== */
+.nav-links a,.nav-right a,.nav-right .btn{white-space:nowrap}
+.nav-brand{flex:none}
+.nav-links{min-width:0}
+@media (max-width:1240px){
+ .nav-inner{gap:18px}
+ .nav-links a{padding:8px 10px}
+ .nav-right .hide-md{display:none}
+}
+@media (max-width:1040px){
+ .nav-inner{height:60px;padding:0 16px;gap:12px}
+ .nav-links,.nav-right .hide-sm{display:none}
+ .burger{display:grid}
+ .drawer{display:block;position:fixed;inset:60px 0 0 0;background:#fff;z-index:59;padding:12px 16px 90px;overflow:auto;transform:translateX(100%);transition:transform .2s}
+ .drawer.open{transform:none}
+ .drawer a,.drawer button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);text-align:left}
+ .drawer-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+ .drawer .drawer-actions .btn{justify-content:center;min-height:46px;padding:10px 12px;border:1px solid var(--primary);border-radius:var(--r);background:var(--primary);color:#fff;font-weight:700}
+ .drawer .drawer-actions .btn.ghost{background:#fff;color:var(--primary);border-color:var(--line-2)}
 }

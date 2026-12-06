@@ -10,9 +10,9 @@ public class PlatformSettings {
     @Id Integer id = 1;
     /** false = launch phase: everything is free, no commission, no plan limits. */
     boolean monetizationEnabled;
-    /** Commission in percent on lessons paid through Profa. */
+    /** Commission in percent on lessons paid through KalanLink. */
     int commissionRate = 15;
-    /** Reduced commission once the teacher has taught loyaltyHours through Profa. */
+    /** Reduced commission once the teacher has taught loyaltyHours through KalanLink. */
     int loyaltyRate = 10;
     int loyaltyHours = 100;
     /** Monthly prices in FCFA. */

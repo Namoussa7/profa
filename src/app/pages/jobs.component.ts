@@ -33,7 +33,7 @@ import {CITIES,CONTRACTS,LEVELS,SUBJECTS} from '../core/labels';
        <article class="job modern-card">
          <div class="job-head"><span class="tag-row tight"><span class="pill">{{j.contractType||'Enseignement'}}</span>@if(j.featured){<span class="pill gold">★ À la une</span>}</span><span class="job-city">{{j.city||'Mali'}}</span></div>
          <h3>{{j.title}}</h3><p class="job-meta">{{j.schoolName||'Établissement'}} · {{j.subject||'Matière'}} · {{j.level||'Tous niveaux'}}</p>
-         <p class="bio">{{(j.description||'Une opportunité d’enseignement au sein d’un établissement partenaire Profa.') | slice:0:150}}</p>
+         <p class="bio">{{(j.description||'Une opportunité d’enseignement au sein d’un établissement partenaire KalanLink.') | slice:0:150}}</p>
          <div class="card-bottom"><div><small>Rémunération</small><strong>@if(j.salaryMin||j.salaryMax){<span>{{j.salaryMin||0 | number}} – {{j.salaryMax||0 | number}} FCFA</span>}@else{<span>À négocier</span>}</strong></div><button class="btn small" (click)="open(j)">Consulter</button></div>
        </article>
      } @empty { <div class="empty"><span><app-icon name="briefcase" [size]="28"/></span><h3>Aucune offre ouverte</h3><p>Les nouvelles opportunités apparaîtront ici.</p></div> }
@@ -41,7 +41,7 @@ import {CITIES,CONTRACTS,LEVELS,SUBJECTS} from '../core/labels';
    } @else {
    <div class="card jobs-locked">
      <span class="h-ic"><app-icon name="lock" [size]="20"/></span>
-     <div><h3>Espace réservé aux enseignants et aux écoles</h3><p class="muted">Les offres d’emploi des établissements sont visibles uniquement par les enseignants et les écoles inscrits sur Profa.</p>
+     <div><h3>Espace réservé aux enseignants et aux écoles</h3><p class="muted">Les offres d’emploi des établissements sont visibles uniquement par les enseignants et les écoles inscrits sur KalanLink.</p>
        <div class="dash-actions"><a class="btn" routerLink="/connexion" [queryParams]="{next:'/emplois'}">Se connecter</a><a class="btn ghost" routerLink="/inscription" [queryParams]="{role:'TEACHER'}">Je suis enseignant</a><a class="btn ghost" routerLink="/inscription" [queryParams]="{role:'SCHOOL'}">Je suis une école</a></div></div>
    </div>
    }

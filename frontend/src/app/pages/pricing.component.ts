@@ -40,7 +40,7 @@ import {IconComponent} from '../core/icon.component';
        <ul><li><app-icon name="check" [size]="16"/>Profil public, vérification des documents</li><li><app-icon name="check" [size]="16"/>Demandes et réservations illimitées</li><li><app-icon name="check" [size]="16"/>Candidatures aux offres des écoles</li></ul>
      </article>
      <article class="card plan">
-       <h3>Commission sur les cours payés via Profa</h3>
+       <h3>Commission sur les cours payés via KalanLink</h3>
        <div class="plan-price">{{p?.commissionRate??15}} % <small>puis {{p?.loyaltyRate??10}} % après {{p?.loyaltyHours??100}} h de cours</small></div>
        <ul><li><app-icon name="check" [size]="16"/>Exemple : cours à 5 000 FCFA → {{5000*(100-(p?.commissionRate??15))/100|number}} FCFA pour vous</li><li><app-icon name="check" [size]="16"/>Paiement garanti et versé en Mobile Money</li><li><app-icon name="check" [size]="16"/>Avis vérifiés et meilleure visibilité</li><li><app-icon name="check" [size]="16"/>Aucune commission sur les cours payés en espèces</li></ul>
      </article>
@@ -49,7 +49,7 @@ import {IconComponent} from '../core/icon.component';
    <article class="card faq"><h2>Questions fréquentes</h2>
      <details><summary>Les parents paient-ils des frais ?</summary><p>Non. Le parent paie le prix affiché par l’enseignant, rien de plus.</p></details>
      <details><summary>Comment payer un abonnement école ?</summary><p>Choisissez la formule depuis votre espace : une référence de paiement est générée. Envoyez le montant en Orange Money, Moov Money ou Wave avec cette référence ; l’abonnement est activé pour 30 jours dès réception.</p></details>
-     <details><summary>Quand l’enseignant est-il payé ?</summary><p>Après le cours, la part de l’enseignant (montant moins la commission) est versée par Profa en Mobile Money.</p></details>
+     <details><summary>Quand l’enseignant est-il payé ?</summary><p>Après le cours, la part de l’enseignant (montant moins la commission) est versée par KalanLink en Mobile Money.</p></details>
    </article>
  </section>`
 })

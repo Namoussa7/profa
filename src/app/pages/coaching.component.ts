@@ -95,7 +95,7 @@ interface Advice{module:Module;reason:string}
      <h2>{{s.h}}</h2>
      @for(l of s.lines;track $index){<p class="sheet-line">{{l}}</p>}
     }
-    <p class="sheet-foot">Profa · fiche pratique pour enseignants</p>
+    <p class="sheet-foot">KalanLink · fiche pratique pour enseignants</p>
    </article>
   }
  </section>`
@@ -131,7 +131,7 @@ export class CoachingComponent implements OnInit{
    const reason=`Les familles vous donnent ${String(c?.average).replace('.',',')}/5 en « ${CRITERION_LABEL[q.weakest].toLowerCase()} ».`;
    MODULES.filter(m=>m.criterion===q.weakest).forEach(m=>add(m.id,reason));
   }
-  if(!q||!q.count)add('premier-cours','Vous débutez sur Profa : le module pour bien démarrer avec un nouvel élève.');
+  if(!q||!q.count)add('premier-cours','Vous débutez sur KalanLink : le module pour bien démarrer avec un nouvel élève.');
   const t=this.teacher;
   if(t&&/BAC|DEF/i.test((t.levels||'')+(t.subjects||'')))add('examens','Vous préparez des élèves aux examens.');
   if(t&&/ONLINE/.test(t.teachingModes||''))add('distance','Vous proposez des cours en ligne.');

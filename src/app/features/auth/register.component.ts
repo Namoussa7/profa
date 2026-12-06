@@ -12,7 +12,7 @@ import {passwordIssues} from '../../core/labels';
  imports:[LogoComponent,IconComponent,FormsModule,RouterLink],
  template:`
  <section class="auth auth-register">
-   <div class="auth-visual"><div class="eyebrow">REJOIGNEZ PROFA</div><h1>Votre profil.<br><span>Vos opportunités.</span></h1><p>Choisissez votre espace et commencez à construire votre expérience éducative.</p><div class="role-preview"><div><span><app-icon name="users"/></span><strong>Parent / Étudiant</strong><small>Trouvez un enseignant, réservez, payez en Mobile Money</small></div><div><span><app-icon name="cap"/></span><strong>Enseignant</strong><small>Publiez votre profil, recevez des élèves et des offres d’emploi</small></div><div><span><app-icon name="school"/></span><strong>École</strong><small>Publiez vos offres et gérez vos candidatures</small></div></div></div>
+   <div class="auth-visual"><div class="eyebrow">REJOIGNEZ KALANLINK</div><h1>Votre profil.<br><span>Vos opportunités.</span></h1><p>Choisissez votre espace et commencez à construire votre expérience éducative.</p><div class="role-preview"><div><span><app-icon name="users"/></span><strong>Parent / Étudiant</strong><small>Trouvez un enseignant, réservez, payez en Mobile Money</small></div><div><span><app-icon name="cap"/></span><strong>Enseignant</strong><small>Publiez votre profil, recevez des élèves et des offres d’emploi</small></div><div><span><app-icon name="school"/></span><strong>École</strong><small>Publiez vos offres et gérez vos candidatures</small></div></div></div>
    <div class="auth-card wide">
      <div class="auth-card-head"><app-logo [size]="48" [word]="false"/><div><div class="eyebrow">CRÉER UN COMPTE</div><h2>Bienvenue</h2></div></div>
      <p class="auth-subtitle">Quel espace souhaitez-vous créer ?</p>
@@ -24,7 +24,7 @@ import {passwordIssues} from '../../core/labels';
        <label>Mot de passe<input name="password" type="password" autocomplete="new-password" [(ngModel)]="form.password" placeholder="8 caractères, une lettre et un chiffre" required minlength="8"></label>
        @if(form.password){<ul class="pwd-rules">@for(r of rules();track r.label){<li [class.ok]="r.ok"><app-icon [name]="r.ok?'check':'x'" [size]="14"/>{{r.label}}</li>}</ul>}
        @if(form.role==='TEACHER'){<p class="notice"><app-icon name="file" [size]="18"/> Après l’inscription, vous devrez envoyer votre <b>CV</b> et votre <b>diplôme</b> en PDF pour apparaître dans la recherche.</p>}
-       <label class="check"><input type="checkbox" name="terms" [(ngModel)]="terms" required> J’accepte les conditions d’utilisation et la politique de confidentialité de Profa.</label>
+       <label class="check"><input type="checkbox" name="terms" [(ngModel)]="terms" required> J’accepte les conditions d’utilisation et la politique de confidentialité de KalanLink.</label>
        <button class="btn big full" [disabled]="loading||f.invalid||!terms||!pwdOk()">{{loading?'Création…':'Créer mon compte'}} <app-icon name="arrow" [size]="18"/></button>
      </form>
      <p class="error" role="alert">{{error}}</p>

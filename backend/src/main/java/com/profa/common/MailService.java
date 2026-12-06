@@ -30,7 +30,7 @@ public class MailService {
         this.from = from;
         if (host == null || host.isBlank()) {
             sender = null;
-            log.info("[PROFA] E-mails désactivés : MAIL_HOST non configuré.");
+            log.info("[KALANLINK] E-mails désactivés : MAIL_HOST non configuré.");
             return;
         }
         sender = new JavaMailSenderImpl();
@@ -62,7 +62,7 @@ public class MailService {
             m.setText(text);
             sender.send(m);
         } catch (Exception e) {
-            log.warn("[PROFA] Échec d'envoi d'e-mail à {} : {}", to, e.getMessage());
+            log.warn("[KALANLINK] Échec d'envoi d'e-mail à {} : {}", to, e.getMessage());
         }
     }
 }

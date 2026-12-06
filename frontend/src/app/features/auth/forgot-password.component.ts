@@ -21,7 +21,7 @@ import {IconComponent} from '../../core/icon.component';
        <p class="error" role="alert">{{error}}</p>
      } @else {
        <div class="result-panel ok"><app-icon name="check" [size]="22"/><div><strong>Demande enregistrée</strong><p>{{message}}</p></div></div>
-       <p class="muted small">Le lien est valable 60 minutes. Pensez à vérifier vos courriers indésirables. Vous ne recevez rien ? Contactez l’administrateur Profa : il peut vous transmettre un lien par WhatsApp ou SMS.</p>
+       <p class="muted small">Le lien est valable 60 minutes. Pensez à vérifier vos courriers indésirables. Vous ne recevez rien ? Contactez l’administrateur KalanLink : il peut vous transmettre un lien par WhatsApp ou SMS.</p>
      }
      <div class="auth-footer"><a routerLink="/connexion"><app-icon name="back" [size]="14"/> Retour à la connexion</a></div>
    </div>

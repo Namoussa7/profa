@@ -34,9 +34,9 @@ import {IconComponent} from '../core/icon.component';
      <small class="muted">Le test est envoyé automatiquement à la fin du temps imparti.</small></div>
    } @else {
 
-   <div class="page-hero"><div><div class="eyebrow">Certification enseignant</div><h1>Devenez « Certifié Profa »</h1>
+   <div class="page-hero"><div><div class="eyebrow">Certification enseignant</div><h1>Devenez « Certifié KalanLink »</h1>
      <p>Les parents choisissent en priorité les enseignants certifiés. Suivez ces étapes pour obtenir le badge.</p></div>
-     @if(status?.certified){<span class="badge-cert big"><app-icon name="shield" [size]="20"/>Certifié Profa</span>}</div>
+     @if(status?.certified){<span class="badge-cert big"><app-icon name="shield" [size]="20"/>Certifié KalanLink</span>}</div>
 
    @if(error){<p class="error" role="alert">{{error}}</p>}
    @if(result){
@@ -48,7 +48,7 @@ import {IconComponent} from '../core/icon.component';
            @else if(result.retryAt){<span> Nouvel essai possible le {{result.retryAt|date:'d MMM y'}}.</span>}
            @else{<span> Vous pouvez retenter le test.</span>}</p></div></div>
    }
-   @if(status?.suspended){<div class="result-panel ko"><app-icon name="lock" [size]="22"/><div><strong>Profil suspendu</strong><p>{{status.suspendedReason}}. Contactez l’équipe Profa.</p></div></div>}
+   @if(status?.suspended){<div class="result-panel ko"><app-icon name="lock" [size]="22"/><div><strong>Profil suspendu</strong><p>{{status.suspendedReason}}. Contactez l’équipe KalanLink.</p></div></div>}
 
    @if(status){
    <article class="card block">
@@ -76,7 +76,7 @@ import {IconComponent} from '../core/icon.component';
          <div class="row-tags">@if(c.passed){<span class="status ok">Réussi</span>}</div>
          <div class="row-actions">@if(!c.passed&&!c.retryAt){<button class="btn small" [disabled]="busy||status.suspended" (click)="start(c)">{{c.openAttemptId?'Reprendre le test':'Passer le test'}}</button>}</div>
        </div>
-     } @empty {<p class="empty-inline">Aucun test n’est encore disponible. L’équipe Profa prépare les questions par matière.</p>}
+     } @empty {<p class="empty-inline">Aucun test n’est encore disponible. L’équipe KalanLink prépare les questions par matière.</p>}
      <p class="muted small">Conseil : installez-vous au calme. Une fois commencé, le chronomètre tourne même si vous quittez la page.</p>
    </article>
    }

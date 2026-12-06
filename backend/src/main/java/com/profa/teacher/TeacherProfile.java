@@ -34,7 +34,7 @@ public class TeacherProfile {
     /** Denormalized from reviews for fast sorting/search at scale. */
     private double ratingAvg;
     private int reviewCount;
-    /** « Certifié Profa » : vérifié + au moins un test réussi + vidéo validée. */
+    /** « Certifié KalanLink » : vérifié + au moins un test réussi + vidéo validée. */
     private boolean certified;
     private int certificationCount;
     /** Casier judiciaire approuvé : badge « Domicile sécurisé », requis pour les cours à domicile. */

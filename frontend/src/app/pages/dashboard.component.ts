@@ -34,7 +34,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(role==='TEACHER'&&docsLoaded){
    <article class="card mandatory" [class.done]="docsComplete()">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon [name]="docsComplete()?'check':'shield'" [size]="18"/></span>{{docsComplete()?'Dossier enseignant complet':'Étape obligatoire : votre dossier enseignant'}}</h3>
-       <small>{{docsComplete()?'Votre CV et votre diplôme sont enregistrés. L’équipe Profa les vérifie pour vous attribuer le badge « Vérifié ».':'Envoyez votre CV et votre diplôme au format PDF (5 Mo max chacun). Sans ces deux documents, votre profil n’apparaît pas dans la recherche et vous ne pouvez ni accepter de cours ni postuler.'}}</small></div></div>
+       <small>{{docsComplete()?'Votre CV et votre diplôme sont enregistrés. L’équipe KalanLink les vérifie pour vous attribuer le badge « Vérifié ».':'Envoyez votre CV et votre diplôme au format PDF (5 Mo max chacun). Sans ces deux documents, votre profil n’apparaît pas dans la recherche et vous ne pouvez ni accepter de cours ni postuler.'}}</small></div></div>
      <div class="doc-tiles">
        @for(t of REQUIRED_DOCS;track t){
          <div class="doc-tile" [class.ok]="docOk(t)" [class.ko]="docFor(t)?.status==='REJECTED'">
@@ -102,7 +102,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
    @if(role==='TEACHER'&&cert){
    <article class="card block cert-card" [class.done]="cert.certified">
-     <div class="section-row"><div><h3><span class="h-ic"><app-icon name="shield" [size]="18"/></span>{{cert.certified?'Vous êtes Certifié Profa':'Certification Profa'}}</h3>
+     <div class="section-row"><div><h3><span class="h-ic"><app-icon name="shield" [size]="18"/></span>{{cert.certified?'Vous êtes Certifié KalanLink':'Certification KalanLink'}}</h3>
        <small>@if(cert.suspended){<b class="ko-text">Profil suspendu : {{cert.suspendedReason}}</b>}@else{<span>{{certDone()}} / {{cert.steps.length}} étapes · les profils certifiés sont choisis en priorité par les parents</span>}</small></div>
        <a class="btn small" routerLink="/certification">{{cert.certified?'Voir':'Continuer'}}</a></div>
      <div class="cert-mini">@for(s of cert.steps;track s.key){<span [class.done]="s.done"><app-icon [name]="s.done?'check':'clock'" [size]="14"/>{{s.label}}</span>}</div>
@@ -112,11 +112,11 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(role==='TEACHER'&&earnings){
    <article class="card block earnings">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="wallet" [size]="18"/></span>Mes revenus</h3>
-       <small>@if(earnings.monetizationEnabled){<span>Commission Profa : <b>{{earnings.commissionRate}} %</b> sur les cours payés en ligne · {{earnings.loyaltyRate}} % au-delà de {{earnings.loyaltyHours}} h de cours ({{earnings.completedHours|number:'1.0-1'}} h actuellement)</span>}@else{<span>Phase de lancement : <b>aucune commission</b> sur vos cours.</span>}</small></div>
+       <small>@if(earnings.monetizationEnabled){<span>Commission KalanLink : <b>{{earnings.commissionRate}} %</b> sur les cours payés en ligne · {{earnings.loyaltyRate}} % au-delà de {{earnings.loyaltyHours}} h de cours ({{earnings.completedHours|number:'1.0-1'}} h actuellement)</span>}@else{<span>Phase de lancement : <b>aucune commission</b> sur vos cours.</span>}</small></div>
        <a class="text-link" routerLink="/tarifs">Voir les tarifs</a></div>
      <div class="earn-kpis">
-       <div><small>À recevoir</small><strong>{{earnings.pendingBalance|number}} FCFA</strong><span>versé par Profa (Mobile Money)</span></div>
-       <div><small>Total gagné</small><strong>{{earnings.totalEarned|number}} FCFA</strong><span>cours payés via Profa</span></div>
+       <div><small>À recevoir</small><strong>{{earnings.pendingBalance|number}} FCFA</strong><span>versé par KalanLink (Mobile Money)</span></div>
+       <div><small>Total gagné</small><strong>{{earnings.totalEarned|number}} FCFA</strong><span>cours payés via KalanLink</span></div>
        <div><small>Versements reçus</small><strong>{{earnings.payouts.length}}</strong><span>@if(earnings.payouts[0]){dernier le {{earnings.payouts[0].createdAt|date:'d MMM y'}}}@else{aucun pour l’instant}</span></div>
      </div>
      <p class="muted small">Les cours réglés en espèces vous sont payés directement par le parent, sans commission.</p>
@@ -132,7 +132,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
        <a class="text-link" routerLink="/tarifs">Comparer les formules</a></div>
      @if(pendingSub(); as p){
        <div class="result-panel wait"><app-icon name="clock" [size]="22"/><div><strong>Demande {{planLabel(p.plan)}} en attente de paiement</strong>
-         <p>Envoyez <b>{{p.amount|number}} FCFA</b> en indiquant la référence <b>{{p.reference}}</b>. L’abonnement est activé dès réception par l’équipe Profa.</p>
+         <p>Envoyez <b>{{p.amount|number}} FCFA</b> en indiquant la référence <b>{{p.reference}}</b>. L’abonnement est activé dès réception par l’équipe KalanLink.</p>
          <button class="text-link" (click)="cancelSub(p)">Annuler la demande</button></div></div>
      } @else if(billing.pricing.monetizationEnabled){
        <div class="plan-choices">
@@ -350,7 +350,7 @@ export class DashboardComponent implements OnInit{
    const steps=this.cert?.steps?.length||0;
    return[
     {icon:'user',label:'Profil',sub:'Fiche publique',value:this.completion,color:'#3b5bfd',lines:[['Dossier PDF',this.docsComplete()?'Complet':'Incomplet'],['Tarif',(this.profile?.hourlyRate||0).toLocaleString('fr-FR')+' F/h']],link:this.completion<100?'/profil':undefined,cta:'Compléter'},
-    {icon:'shield',label:'Certification',sub:'Badge Certifié Profa',value:pct(this.certDone(),steps),color:'#f5a524',lines:[['Étapes',this.certDone()+' / '+steps],['Statut',this.cert?.certified?'Certifié':this.cert?.suspended?'Suspendu':'En cours']],link:'/certification',cta:this.cert?.certified?'Voir':'Continuer'},
+    {icon:'shield',label:'Certification',sub:'Badge Certifié KalanLink',value:pct(this.certDone(),steps),color:'#F2A93B',lines:[['Étapes',this.certDone()+' / '+steps],['Statut',this.cert?.certified?'Certifié':this.cert?.suspended?'Suspendu':'En cours']],link:'/certification',cta:this.cert?.certified?'Voir':'Continuer'},
     {icon:'calendar',label:'Cours',sub:'Taux de cours terminés',value:pct(done,live.length),color:'#12b886',lines:[['Terminés',String(done)],['À venir',String(upcoming)]]}];
   }
   if(this.role==='PARENT'){
@@ -358,13 +358,13 @@ export class DashboardComponent implements OnInit{
    const acc=this.requests.filter(r=>r.status==='ACCEPTED').length,wait=this.requests.filter(r=>r.status==='PENDING').length;
    return[
     {icon:'calendar',label:'Cours',sub:'Taux de cours terminés',value:pct(done,live.length),color:'#3b5bfd',lines:[['Terminés',String(done)],['À venir',String(upcoming)]],link:'/enseignants',cta:'Réserver un cours'},
-    {icon:'wallet',label:'Paiements',sub:'Cours réglés',value:pct(paid,live.length),color:'#f5a524',lines:[['Payés',String(paid)],['À payer',String(live.length-paid)]]},
+    {icon:'wallet',label:'Paiements',sub:'Cours réglés',value:pct(paid,live.length),color:'#F2A93B',lines:[['Payés',String(paid)],['À payer',String(live.length-paid)]]},
     {icon:'send',label:'Demandes',sub:'Acceptées par un enseignant',value:pct(acc,this.requests.length),color:'#12b886',lines:[['Acceptées',String(acc)],['En attente',String(wait)]]}];
   }
   const open=this.jobs.filter(j=>j.status==='OPEN').length,limit=this.billing?.plan?.offerLimit;
   return[
    {icon:'school',label:'Profil école',sub:'Fiche publique',value:this.completion,color:'#3b5bfd',lines:[['Ville',this.profile?.city||'—'],['Site web',this.profile?.website?'Oui':'Non']],link:this.completion<100?'/profil':undefined,cta:'Compléter'},
-   {icon:'briefcase',label:'Offres',sub:'Offres ouvertes',value:pct(open,this.jobs.length),color:'#f5a524',lines:[['Ouvertes',String(open)],['Fermées',String(this.jobs.length-open)]],link:'/emplois',cta:'Publier une offre'},
+   {icon:'briefcase',label:'Offres',sub:'Offres ouvertes',value:pct(open,this.jobs.length),color:'#F2A93B',lines:[['Ouvertes',String(open)],['Fermées',String(this.jobs.length-open)]],link:'/emplois',cta:'Publier une offre'},
    {icon:'star',label:'Formule',sub:this.billing?this.planLabel(this.billing.plan.code):'—',value:limit?pct(this.billing.openOffers,limit):100,caption:limit?'utilisé':'illimité',color:'#12b886',lines:[['Offres',(this.billing?.openOffers??open)+' / '+(limit||'∞')],['Accès CV',this.billing?.plan?.cvAccess?'Inclus':'Non']],link:'/tarifs',cta:'Comparer'}];
  }
  /** Weekly activity for the dark side card. */
@@ -429,7 +429,7 @@ export class DashboardComponent implements OnInit{
   const form=new FormData();form.append('type',type);form.append('file',file,file.name);
   this.uploading={...this.uploading,[type]:true};this.error='';
   this.api.upload<any>('/api/v1/documents',form).subscribe({
-   next:d=>{this.uploading={...this.uploading,[type]:false};this.documents=[d,...this.documents.filter(x=>x.id!==d.id)];this.computeCompletion();this.ok(DOC_TYPES[type]+' envoyé. Il sera vérifié par l’équipe Profa.')},
+   next:d=>{this.uploading={...this.uploading,[type]:false};this.documents=[d,...this.documents.filter(x=>x.id!==d.id)];this.computeCompletion();this.ok(DOC_TYPES[type]+' envoyé. Il sera vérifié par l’équipe KalanLink.')},
    error:e=>{this.uploading={...this.uploading,[type]:false};this.ko(e)}});
  }
  viewCv(teacherId:string){

@@ -13,7 +13,7 @@ import {CITIES,LEVELS,MODES,SUBJECTS,initials,list,} from '../core/labels';
  template: `
  <section class="page">
   <h1>{{title()}}</h1>
-  <p class="muted" style="margin:0 0 24px">{{teacher?'Ces informations sont visibles par les familles et les écoles.':school?'Cette fiche accompagne chacune de vos offres d’emploi.':'Les informations liées à votre compte Profa.'}}</p>
+  <p class="muted" style="margin:0 0 24px">{{teacher?'Ces informations sont visibles par les familles et les écoles.':school?'Cette fiche accompagne chacune de vos offres d’emploi.':'Les informations liées à votre compte KalanLink.'}}</p>
   @if(onboarding){<p class="notice"><app-icon name="sparkle" [size]="18"/> Dernière étape : complétez {{profile?.role==='SCHOOL'?'la fiche de votre école':'votre profil'}} pour apparaître dans les recherches.</p>}
   @if(error){<p class="error" role="alert">{{error}}</p>}
 

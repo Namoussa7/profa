@@ -185,7 +185,7 @@ public class CertificationService {
 
     // ------------------------------------------------------------------ badges
 
-    /** Recomputes « Certifié Profa » and « Domicile sécurisé » from documents, tests and video. */
+    /** Recomputes « Certifié KalanLink » and « Domicile sécurisé » from documents, tests and video. */
     @Transactional
     public void refresh(UUID teacherId) {
         TeacherProfile p = teachers.findByUserId(teacherId).orElse(null);
@@ -199,8 +199,8 @@ public class CertificationService {
         p.setCertificationCount(count);
         p.setCertified(certified);
         teachers.save(p);
-        if (becameCertified) notifications.notify(teacherId, "CERTIFICATION", "Vous êtes « Certifié Profa »",
-                "Documents, test et vidéo validés : votre profil affiche désormais le badge Certifié Profa.", "/enseignants/" + p.getId());
+        if (becameCertified) notifications.notify(teacherId, "CERTIFICATION", "Vous êtes « Certifié KalanLink »",
+                "Documents, test et vidéo validés : votre profil affiche désormais le badge Certifié KalanLink.", "/enseignants/" + p.getId());
     }
 
     /** Teacher changed the video link: it goes back to review. */
@@ -250,7 +250,7 @@ public class CertificationService {
         p.setSuspendedReason(reason);
         teachers.save(p);
         notifications.notify(p.getUserId(), "CERTIFICATION", "Profil suspendu",
-                "Votre profil n'est plus visible : " + reason + ". Contactez l'équipe Profa.", "/dashboard");
+                "Votre profil n'est plus visible : " + reason + ". Contactez l'équipe KalanLink.", "/dashboard");
         notifyAdmins("Enseignant suspendu", names.of(p.getUserId()) + " — " + reason);
         return p;
     }
@@ -258,7 +258,7 @@ public class CertificationService {
     @Transactional
     public TeacherProfile setSuspended(UUID profileId, boolean suspended, String reason) {
         TeacherProfile p = teachers.findById(profileId).orElseThrow(() -> CurrentUser.notFound("Enseignant"));
-        if (suspended) return suspend(p, reason == null || reason.isBlank() ? "Décision de l'équipe Profa" : reason.trim());
+        if (suspended) return suspend(p, reason == null || reason.isBlank() ? "Décision de l'équipe KalanLink" : reason.trim());
         p.setSuspended(false);
         p.setSuspendedReason(null);
         teachers.save(p);
@@ -294,7 +294,7 @@ public class CertificationService {
         if (suspendTeacher) teachers.findByUserId(t.getTeacherId())
                 .ifPresent(p -> suspend(p, "Signalement : " + (t.getResolution() == null ? t.getReason() : t.getResolution())));
         notifications.notify(t.getReporterId(), "CERTIFICATION", "Signalement traité",
-                "Merci : votre signalement a été examiné par l'équipe Profa.", "/dashboard");
+                "Merci : votre signalement a été examiné par l'équipe KalanLink.", "/dashboard");
         return t;
     }
 
