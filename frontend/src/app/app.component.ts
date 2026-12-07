@@ -176,8 +176,10 @@ export class AppComponent implements OnInit,OnDestroy{
  showJobs(){return this.auth.role()!=='PARENT'}
  /** Teachers cannot look up other teachers. */
  canSearch(){return this.auth.role()!=='TEACHER'}
- toggleNotifs(){this.notifsOpen=!this.notifsOpen;if(this.notifsOpen)this.api.get<any[]>('/api/v1/notifications?unread=true').subscribe({next:x=>this.notifs=x.filter(n=>!n.read),error:()=>{}})}
+ /** Opening the bell counts as seeing: the listed notifications are marked read on the server right away (they stay highlighted until the panel closes, then no longer appear). */
+ toggleNotifs(){this.notifsOpen=!this.notifsOpen;if(this.notifsOpen)this.api.get<any[]>('/api/v1/notifications?unread=true').subscribe({next:x=>{this.notifs=x.filter(n=>!n.read);this.markSeen(this.notifs)},error:()=>{}})}
+ markSeen(list:any[]){if(!list.length)return;this.unreadNotifs=0;let left=list.length;for(const n of list){n.seen=true;this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>{if(--left===0)this.refresh()},error:()=>{}})}}
  /** Marks the notification read and opens its page (links may carry ?onglet=… or #section, so navigateByUrl rather than routerLink). */
- open(n:any,e?:Event){e?.preventDefault();this.notifsOpen=false;this.notifs=this.notifs.filter(x=>x!==n);if(!n.read)this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>this.refresh(),error:()=>{}});this.router.navigateByUrl(n.link||'/dashboard')}
+ open(n:any,e?:Event){e?.preventDefault();this.notifsOpen=false;this.notifs=this.notifs.filter(x=>x!==n);if(!n.read&&!n.seen)this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>this.refresh(),error:()=>{}});this.router.navigateByUrl(n.link||'/dashboard')}
  readAll(){this.api.patch('/api/v1/notifications/read-all').subscribe({next:()=>{this.notifs=[];this.unreadNotifs=0},error:()=>{}})}
 }
