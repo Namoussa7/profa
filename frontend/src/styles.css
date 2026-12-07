@@ -1171,3 +1171,22 @@ html.lite .card,html.lite .panel,html.lite .rcard,html.lite .tcard,html.lite .me
  .drawer .drawer-actions .btn{justify-content:center;min-height:46px;padding:10px 12px;border:1px solid var(--primary);border-radius:var(--r);background:var(--primary);color:#fff;font-weight:700}
  .drawer .drawer-actions .btn.ghost{background:#fff;color:var(--primary);border-color:var(--line-2)}
 }
+
+/* ===== Téléphones : la page ne bouge plus ===== */
+/* 1. Rien ne peut élargir la page au-delà de l'écran (filet de sécurité, compatible avec position:sticky). */
+html,body{overflow-x:clip}
+/* 2. Une colonne de grille ne grandit plus avec un tableau large : le tableau défile dans son cadre. */
+.search-layout,.side-layout,.admin-shell,.detail-layout,.profile-layout,.lesson-layout,.q-grid,.coach-top{min-width:0}
+.search-layout>*,.side-layout>*,.admin-shell>*,.detail-layout>*,.profile-layout>*,.lesson-layout>*,.q-grid>*,.coach-top>*,.chat>*{min-width:0}
+.table-wrap,.admin-table-card{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+img,svg,video,canvas,iframe{max-width:100%}
+pre,code{white-space:pre-wrap;word-break:break-word}
+@media (max-width:900px){
+ .search-layout,.side-layout,.admin-shell,.detail-layout{grid-template-columns:minmax(0,1fr)}
+}
+/* 3. iPhone zoome sur les champs de moins de 16 px et la page glisse : on passe à 16 px sur mobile. */
+@media (max-width:860px), (pointer:coarse){
+ input,select,textarea{font-size:16px!important}
+}
+/* 4. Pas de rebond horizontal ni de double-tap zoom qui décale la page. */
+body{overscroll-behavior-x:none;touch-action:manipulation}
