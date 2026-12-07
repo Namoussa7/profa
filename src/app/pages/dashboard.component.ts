@@ -564,7 +564,8 @@ export class DashboardComponent implements OnInit,OnDestroy{
   return list[0]?.id;
  }
  show(id:string){return this.current()===id}
- pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id);this.revealTab()}
+ /** Switching tab shows the new section from its beginning (not wherever the previous one was scrolled to). */
+ pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id);this.revealTab();if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})}
  /** Keeps the selected tab visible when the bar scrolls sideways (phones). */
  /** Tabs no longer scroll sideways (they wrap), so nothing to bring into view. */
  /** Brings the selected tab into the visible part of the strip by moving only the strip (never the page). */
