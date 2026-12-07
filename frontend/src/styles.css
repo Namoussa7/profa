@@ -1234,3 +1234,18 @@ html,body{overscroll-behavior:none}
  .sec-tabs{top:56px;border-radius:14px}
  .sec-tabs button{padding:10px 13px}
 }
+/* Dashboard: greeting + tabs pinned under the top bar, compact once the page scrolls */
+.dash-top{position:sticky;top:var(--nav-h,72px);z-index:30;background:var(--bg);margin:0 -4px;padding:8px 4px 0;transition:padding .2s}
+.dash-top .hello-head{margin-bottom:14px}
+.dash-top .sec-tabs{position:static;margin-bottom:12px}
+.dash-top.compact{box-shadow:0 8px 12px -10px rgba(0,0,0,.18)}
+.dash-top.compact .hello-chip{display:none}
+.dash-top.compact .hello-head{margin-bottom:8px;align-items:center;flex-wrap:nowrap}
+.dash-top.compact h1.hello{font-size:20px}
+.dash-top.compact .dash-actions{flex-wrap:nowrap;gap:6px}
+.dash-top.compact .pill{padding:5px 9px;font-size:12px}
+@media(max-width:899px){
+ .dash-top{margin:0 -16px;padding:8px 16px 0}
+ .dash-top.compact .dash-actions .pill{font-size:0;gap:0;padding:7px}
+ .dash-top.compact .dash-actions .pill app-icon{font-size:initial}
+}

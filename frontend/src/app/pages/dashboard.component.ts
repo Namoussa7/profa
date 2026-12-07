@@ -1,7 +1,7 @@
 import {IconComponent} from '../core/icon.component';
 import {RingComponent} from '../core/ring.component';
 import {CountUpDirective} from '../core/count-up.directive';
-import {Component,inject,OnInit,OnDestroy} from '@angular/core';
+import {Component,HostListener,inject,OnInit,OnDestroy} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {DomSanitizer,SafeResourceUrl} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
@@ -24,19 +24,21 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
  imports:[IconComponent,RingComponent,CountUpDirective,CommonModule,FormsModule,RouterLink],
  template:`
  <section class="dash dashboard-modern">
+   <div class="dash-top" [class.compact]="compact">
    <div class="hello-head">
      <div><span class="hello-chip"><i class="live"></i>Espace {{roleLabel().toLowerCase()}} · {{intro()}}</span>
        <h1 class="hello">Bon retour,<br><span class="serif">{{auth.user?.firstName}}</span></h1></div>
      <div class="dash-actions"><a class="pill" routerLink="/profil"><app-icon name="edit" [size]="16"/>Mon profil</a><a class="pill" routerLink="/messages"><app-icon name="message" [size]="16"/>Messages</a><button type="button" class="pill" (click)="auth.logout()"><app-icon name="logout" [size]="16"/>Déconnexion</button></div>
    </div>
-   @if(flash){<p class="success" role="status">{{flash}}</p>}
-   @if(error){<p class="error" role="alert">{{error}}</p>}
-
    @if(secs().length>1){
    <nav class="sec-tabs" role="tablist" aria-label="Sections de mon espace">
      @for(s of secs();track s.id){<button type="button" role="tab" [attr.aria-selected]="show(s.id)" [class.active]="show(s.id)" (click)="pick(s.id)"><app-icon [name]="s.icon" [size]="16"/>{{s.label}}@if(s.badge){<b class="tab-badge">{{s.badge}}</b>}@if(s.alert){<i class="tab-alert" title="Action requise"></i>}</button>}
    </nav>
    }
+   </div>
+   @if(flash){<p class="success" role="status">{{flash}}</p>}
+   @if(error){<p class="error" role="alert">{{error}}</p>}
+
 
    @if(role==='TEACHER'&&docsLoaded&&show('documents')){
    <article id="documents" class="card block mandatory" [class.done]="docsComplete()">
@@ -308,9 +310,13 @@ export class DashboardComponent implements OnInit,OnDestroy{
 
  ngOnInit(){
   if(this.role==='ADMIN'){this.router.navigateByUrl('/admin');return}
-  this.load();
+  this.load();setTimeout(()=>this.pinUnderNav());
   this.route.fragment.subscribe(f=>this.reveal(f));
  }
+ /** The greeting and tabs stay pinned under the top bar; once the page scrolls they shrink to keep room for the content. */
+ compact=false;
+ @HostListener('window:scroll') onScroll(){const c=window.scrollY>40;if(c!==this.compact)this.compact=c}
+ @HostListener('window:resize') pinUnderNav(){const h=document.querySelector('header.nav')?.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--nav-h',Math.round(h)+'px')}
  ngOnDestroy(){clearInterval(this.revealTimer);this.clearPreview()}
  /** Opened from a notification (/dashboard#cours…): sections appear once their data has loaded, so wait for the anchor. */
  private revealTimer:any;
