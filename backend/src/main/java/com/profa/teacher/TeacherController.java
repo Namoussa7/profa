@@ -1,4 +1,5 @@
 package com.profa.teacher;
+import com.profa.common.ContactFilter;
 
 import com.profa.billing.BillingService;
 import com.profa.certification.CertificationService;
@@ -146,8 +147,8 @@ public class TeacherController {
         if (in.getHourlyRate() != null && in.getHourlyRate() < 0) throw CurrentUser.badRequest("Le tarif horaire doit être positif");
         if (in.getExperienceYears() != null && (in.getExperienceYears() < 0 || in.getExperienceYears() > 70))
             throw CurrentUser.badRequest("Années d'expérience invalides");
-        p.setHeadline(in.getHeadline());
-        p.setBio(in.getBio());
+        p.setHeadline(ContactFilter.clean(in.getHeadline()));
+        p.setBio(ContactFilter.clean(in.getBio()));
         p.setCity(in.getCity());
         p.setDistrict(in.getDistrict());
         p.setAddress(in.getAddress());

@@ -16,7 +16,7 @@ export const MODULES:Module[]=[
    {id:'objectif',title:'Fixer un objectif avec la famille',minutes:3,body:[
     'À la fin du premier cours, prenez cinq minutes avec le parent. Résumez ce que vous avez observé en deux phrases simples, sans jargon.',
     'Proposez un objectif précis et daté : « passer de 8 à 11 en mathématiques au prochain trimestre » ou « maîtriser les fractions avant la composition ». Un objectif vague comme « progresser » ne permet pas à la famille de voir votre travail.',
-    'Mettez-vous d’accord sur le rythme (nombre de séances par semaine) et sur la façon dont vous donnerez des nouvelles : un message WhatsApp après chaque cours suffit souvent.'],
+    'Mettez-vous d’accord sur le rythme (nombre de séances par semaine) et sur la façon dont vous donnerez des nouvelles : un message dans la messagerie KalanLink après chaque cours suffit souvent.'],
     todo:'Écrivez l’objectif convenu dans la fiche de suivi de l’élève.'},
    {id:'seance',title:'Construire une séance d’une heure',minutes:3,body:[
     'Un découpage simple fonctionne pour la plupart des matières : 10 minutes pour revoir la séance précédente, 25 minutes pour la notion du jour, 20 minutes d’exercices faits par l’élève, 5 minutes de bilan.',
@@ -81,7 +81,7 @@ export const MODULES:Module[]=[
   lessons:[
    {id:'apres-cours',title:'Un message après chaque cours',minutes:2,body:[
     'Deux phrases suffisent : « Aujourd’hui nous avons revu les équations. Awa a bien compris la méthode, il reste à s’entraîner sur les problèmes. »',
-    'Envoyez-le le jour même, par la messagerie KalanLink ou WhatsApp selon ce que préfère la famille.'],
+    'Envoyez-le le jour même, par la messagerie KalanLink.'],
     todo:'Envoyez un message à la famille après votre prochain cours.'},
    {id:'difficultes',title:'Parler d’une difficulté',minutes:3,body:[
     'Si l’élève ne fait pas ses devoirs, arrive fatigué ou ne progresse pas, prévenez la famille tôt, avant que la situation ne s’installe.',

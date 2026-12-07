@@ -1,4 +1,5 @@
 package com.profa.messaging;
+import com.profa.common.ContactFilter;
 
 import com.profa.notification.NotificationService;
 import com.profa.security.CurrentUser;
@@ -37,7 +38,7 @@ public class MessagingService {
         Message m = new Message();
         m.setConversationId(c.getId());
         m.setSenderId(sender);
-        m.setBody(body.trim());
+        m.setBody(ContactFilter.clean(body.trim()));
         Message saved = messages.save(m);
         c.setUpdatedAt(Instant.now());
         conversations.save(c);

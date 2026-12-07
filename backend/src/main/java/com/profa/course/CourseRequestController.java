@@ -1,4 +1,5 @@
 package com.profa.course;
+import com.profa.common.ContactFilter;
 
 import com.profa.notification.NotificationService;
 import com.profa.security.CurrentUser;
@@ -64,7 +65,7 @@ public class CourseRequestController {
         x.setDistrict(in.getDistrict());
         x.setBudget(in.getBudget());
         x.setScheduleJson(in.getScheduleJson());
-        x.setNotes(in.getNotes());
+        x.setNotes(ContactFilter.clean(in.getNotes()));
         CourseRequest saved = r.save(x);
         notifications.notify(in.getTeacherId(), "COURSE_REQUEST", "Nouvelle demande de cours",
                 names.of(me) + " souhaite un cours de " + saved.getSubject(), "/dashboard");

@@ -1,4 +1,5 @@
 package com.profa.job;
+import com.profa.common.ContactFilter;
 
 import com.profa.billing.BillingService;
 import com.profa.notification.NotificationService;
@@ -97,7 +98,7 @@ public class JobController {
         x.setContractType(in.getContractType());
         x.setSalaryMin(in.getSalaryMin());
         x.setSalaryMax(in.getSalaryMax());
-        x.setDescription(in.getDescription());
+        x.setDescription(ContactFilter.clean(in.getDescription()));
         return jobs.save(x);
     }
 
@@ -128,7 +129,7 @@ public class JobController {
         Application x = new Application();
         x.setJobId(id);
         x.setTeacherId(me);
-        x.setCoverLetter(in == null ? null : in.getCoverLetter());
+        x.setCoverLetter(in == null ? null : ContactFilter.clean(in.getCoverLetter()));
         Application saved = apps.save(x);
         notifications.notify(j.getSchoolId(), "APPLICATION", "Nouvelle candidature",
                 names.of(me) + " a postulé à « " + j.getTitle() + " »", "/dashboard");

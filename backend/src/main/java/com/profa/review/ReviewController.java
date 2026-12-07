@@ -1,4 +1,5 @@
 package com.profa.review;
+import com.profa.common.ContactFilter;
 
 import com.profa.booking.Booking;
 import com.profa.booking.BookingRepository;
@@ -94,7 +95,7 @@ public class ReviewController {
         x.setAuthorId(me);
         x.setTeacherId(b.getTeacherId());
         x.setRating(in.rating());
-        x.setComment(in.comment() == null || in.comment().isBlank() ? null : in.comment().trim());
+        x.setComment(in.comment() == null || in.comment().isBlank() ? null : ContactFilter.clean(in.comment().trim()));
         x.setPedagogy(mark(in.pedagogy(), "Explications"));
         x.setPunctuality(mark(in.punctuality(), "Ponctualité"));
         x.setCommunication(mark(in.communication(), "Communication"));
@@ -118,7 +119,7 @@ public class ReviewController {
         String text = in.reply() == null ? "" : in.reply().trim();
         if (text.isEmpty()) throw CurrentUser.badRequest("Votre réponse est vide");
         if (text.length() > 1000) throw CurrentUser.badRequest("Réponse trop longue (1000 caractères maximum)");
-        x.setTeacherReply(text);
+        x.setTeacherReply(ContactFilter.clean(text));
         x.setTeacherRepliedAt(Instant.now());
         r.save(x);
         notifications.notify(x.getAuthorId(), "REVIEW", "L’enseignant a répondu à votre avis",

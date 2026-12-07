@@ -90,7 +90,7 @@ export class HowItWorksComponent implements OnInit{
   {title:'Confiance et sécurité',items:[
    ['Comment les enseignants sont-ils vérifiés ?','L’équipe KalanLink lit les diplômes et pièces d’identité envoyés. Le badge « Vérifié » n’apparaît qu’après ce contrôle.'],
    ['Les avis sont-ils fiables ?','Seule la famille qui a réservé peut noter, une fois par cours, et seulement après le cours.'],
-   ['Mon numéro de téléphone est-il visible ?','Non. Il n’apparaît jamais sur votre profil public.']]},
+   ['Mon numéro de téléphone est-il visible ?','Non. Ni les enseignants, ni les familles, ni les écoles ne voient vos coordonnées. Tout se passe par la messagerie KalanLink : un numéro ou un e-mail écrit dans un message est masqué automatiquement.']]},
   {title:'Paiement et annulation',items:[
    ['Combien coûte KalanLink ?','L’inscription est gratuite. Chaque enseignant fixe son tarif horaire, affiché sur son profil.'],
    ['Quels moyens de paiement ?','Orange Money, Moov Money, Wave, ou espèces remises à l’enseignant.'],

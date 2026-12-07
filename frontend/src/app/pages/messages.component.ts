@@ -36,7 +36,7 @@ import {initials} from '../core/labels';
            <button class="btn" [disabled]="!draft.trim()||sending" aria-label="Envoyer"><app-icon name="send" [size]="18"/></button>
          </form>
          @if(error){<p class="error pad" role="alert">{{error}}</p>}
-         <p class="muted small pad">Pour votre sécurité, gardez vos échanges et paiements sur KalanLink.</p>
+         <p class="muted small pad">Pour votre sécurité, les échanges restent sur KalanLink : les numéros de téléphone, e-mails et liens WhatsApp sont masqués automatiquement.</p>
        } @else {
          <div class="empty-inline pad center">Sélectionnez une conversation.</div>
        }
