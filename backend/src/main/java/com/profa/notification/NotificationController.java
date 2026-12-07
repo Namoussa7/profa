@@ -17,8 +17,9 @@ public class NotificationController {
     }
 
     @GetMapping
-    public List<Notification> mine(Authentication a) {
-        return r.findTop50ByUserIdOrderByCreatedAtDesc(CurrentUser.id(a));
+    public List<Notification> mine(Authentication a, @RequestParam(defaultValue = "false") boolean unread) {
+        UUID me = CurrentUser.id(a);
+        return unread ? r.findTop50ByUserIdAndReadFalseOrderByCreatedAtDesc(me) : r.findTop50ByUserIdOrderByCreatedAtDesc(me);
     }
 
     @GetMapping("/unread-count")
