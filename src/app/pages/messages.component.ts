@@ -21,7 +21,7 @@ import {initials} from '../core/labels';
            <span class="chat-meta"><strong>{{c.otherName}}</strong><small>{{c.lastMessage||'Nouvelle conversation'}}</small></span>
            @if(c.unread){<b class="badge">{{c.unread}}</b>}
          </a>
-       } @empty {<div class="empty-inline pad">Aucune conversation. Contactez un enseignant depuis son profil.<br><a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="16"/></a></div>}
+       } @empty {<div class="empty-inline pad">Aucune conversation.@if(auth.role()!=='TEACHER'){ Contactez un enseignant depuis son profil.<br><a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="16"/></a>}</div>}
      </aside>
      <div class="chat-thread">
        @if(active){

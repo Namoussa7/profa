@@ -20,7 +20,7 @@ import {NetworkService} from './core/network.service';
   <div class="nav-inner">
    <a routerLink="/" class="nav-brand" aria-label="KalanLink, accueil"><app-logo [size]="36" [tagline]="true"/></a>
    <nav class="nav-links" aria-label="Navigation principale">
-    <a routerLink="/enseignants" routerLinkActive="on">Trouver un enseignant</a>
+    @if(canSearch()){<a routerLink="/enseignants" routerLinkActive="on">Trouver un enseignant</a>}
     @if(showJobs()){<a routerLink="/emplois" routerLinkActive="on">Offres d’emploi</a>}
     @if(!auth.isLogged()){<a routerLink="/tarifs" routerLinkActive="on">Tarifs</a><a routerLink="/comment-ca-marche" routerLinkActive="on">Comment ça marche</a>}
     @else{<a [routerLink]="auth.home()" routerLinkActive="on">{{auth.role()==='ADMIN'?'Administration':'Mon espace'}}</a>}
@@ -76,7 +76,7 @@ import {NetworkService} from './core/network.service';
     <a routerLink="/inscription" class="btn">S’inscrire</a>
    </div>
   }
-  <a routerLink="/enseignants"><app-icon name="search"/>Trouver un enseignant</a>
+  @if(canSearch()){<a routerLink="/enseignants"><app-icon name="search"/>Trouver un enseignant</a>}
   @if(showJobs()){<a routerLink="/emplois"><app-icon name="briefcase"/>Offres d’emploi</a>}
   <a routerLink="/tarifs"><app-icon name="wallet"/>Tarifs</a>
   <a routerLink="/comment-ca-marche"><app-icon name="help"/>Comment ça marche</a>
@@ -97,7 +97,7 @@ import {NetworkService} from './core/network.service';
  <footer class="site-footer">
   <div class="footer-cols">
    <div><a routerLink="/" aria-label="KalanLink, accueil"><app-logo [size]="32" [tagline]="true"/></a><p>Cours particuliers et recrutement d’enseignants au Mali. Bamako, Ségou, Sikasso et en ligne.</p></div>
-   <div><h4>Familles</h4><ul><li><a routerLink="/enseignants">Trouver un enseignant</a></li><li><a routerLink="/comment-ca-marche">Comment ça marche</a></li><li><a routerLink="/tarifs">Tarifs</a></li></ul></div>
+   <div><h4>Familles</h4><ul>@if(canSearch()){<li><a routerLink="/enseignants">Trouver un enseignant</a></li>}<li><a routerLink="/comment-ca-marche">Comment ça marche</a></li><li><a routerLink="/tarifs">Tarifs</a></li></ul></div>
    <div><h4>Enseignants</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'TEACHER'}">Donner des cours</a></li><li><a routerLink="/emplois">Offres d’emploi</a></li><li><a routerLink="/certification">Certification KalanLink</a></li></ul></div>
    <div><h4>Écoles</h4><ul><li><a routerLink="/inscription" [queryParams]="{role:'SCHOOL'}">Publier une offre</a></li><li><a routerLink="/tarifs">Abonnements</a></li></ul></div>
   </div>
@@ -105,8 +105,10 @@ import {NetworkService} from './core/network.service';
  </footer>
  @if(auth.isLogged()){
  <nav class="tabbar" aria-label="Navigation mobile">
+  @if(canSearch()){
   <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{exact:true}"><app-icon name="home" [size]="22"/>Accueil</a>
   <a routerLink="/enseignants" routerLinkActive="on"><app-icon name="search" [size]="22"/>Rechercher</a>
+  }
   <a routerLink="/messages" routerLinkActive="on"><app-icon name="message" [size]="22"/>@if(unreadMessages){<b class="dot"></b>}Messages</a>
   <a [routerLink]="auth.home()" routerLinkActive="on"><app-icon name="grid" [size]="22"/>@if(unreadNotifs){<b class="dot"></b>}Espace</a>
   <a routerLink="/profil" routerLinkActive="on"><app-icon name="user" [size]="22"/>Profil</a>
@@ -172,6 +174,8 @@ export class AppComponent implements OnInit,OnDestroy{
  }
  /** School job offers are hidden from parents (B2C space). */
  showJobs(){return this.auth.role()!=='PARENT'}
+ /** Teachers cannot look up other teachers. */
+ canSearch(){return this.auth.role()!=='TEACHER'}
  toggleNotifs(){this.notifsOpen=!this.notifsOpen;if(this.notifsOpen)this.api.get<any[]>('/api/v1/notifications').subscribe({next:x=>this.notifs=x,error:()=>{}})}
  open(n:any){this.notifsOpen=false;if(!n.read)this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>this.refresh(),error:()=>{}})}
  readAll(){this.api.patch('/api/v1/notifications/read-all').subscribe({next:()=>{this.notifs.forEach(n=>n.read=true);this.unreadNotifs=0},error:()=>{}})}

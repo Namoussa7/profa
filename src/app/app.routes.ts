@@ -1,15 +1,15 @@
 import {Routes} from '@angular/router';
 import {HomeComponent} from './pages/home.component';
-import {authGuard,guestGuard,notParentGuard,roleGuard} from './core/auth/guards';
+import {authGuard,guestGuard,notParentGuard,notTeacherGuard,roleGuard} from './core/auth/guards';
 
 // Home is eager (first paint); every other page is a separate chunk, preloaded in the background after start-up.
 export const routes:Routes=[
- {path:'',component:HomeComponent,title:'KalanLink — Cours particuliers et recrutement d’enseignants au Mali'},
+ {path:'',component:HomeComponent,canActivate:[notTeacherGuard],title:'KalanLink — Cours particuliers et recrutement d’enseignants au Mali'},
  {path:'connexion',loadComponent:()=>import('./features/auth/login.component').then(m=>m.LoginComponent),canActivate:[guestGuard],title:'Connexion — KalanLink'},
  {path:'inscription',loadComponent:()=>import('./features/auth/register.component').then(m=>m.RegisterComponent),canActivate:[guestGuard],title:'Créer un compte — KalanLink'},
  {path:'mot-de-passe-oublie',loadComponent:()=>import('./features/auth/forgot-password.component').then(m=>m.ForgotPasswordComponent),title:'Mot de passe oublié — KalanLink'},
  {path:'reinitialiser-mot-de-passe',loadComponent:()=>import('./features/auth/reset-password.component').then(m=>m.ResetPasswordComponent),title:'Nouveau mot de passe — KalanLink'},
- {path:'enseignants',loadComponent:()=>import('./pages/teachers.component').then(m=>m.TeachersComponent),title:'Trouver un enseignant — KalanLink'},
+ {path:'enseignants',loadComponent:()=>import('./pages/teachers.component').then(m=>m.TeachersComponent),canActivate:[notTeacherGuard],title:'Trouver un enseignant — KalanLink'},
  {path:'enseignants/:id',loadComponent:()=>import('./pages/teacher-detail.component').then(m=>m.TeacherDetailComponent),title:'Profil enseignant — KalanLink'},
  {path:'emplois',loadComponent:()=>import('./pages/jobs.component').then(m=>m.JobsComponent),canActivate:[notParentGuard],title:'Offres d’emploi enseignants — KalanLink'},
  {path:'accompagnement',loadComponent:()=>import('./pages/coaching.component').then(m=>m.CoachingComponent),canActivate:[roleGuard('TEACHER')],title:'Formations et ressources — KalanLink'},

@@ -46,15 +46,21 @@ public class ReviewController {
                 x.getWouldRecommend(), x.getTeacherReply(), x.getTeacherRepliedAt(), x.getCreatedAt())).toList();
     }
 
+    private static void hideOtherTeachers(Authentication a, UUID teacherId) {
+        if (CurrentUser.isTeacher(a) && !a.getName().equals(teacherId.toString())) throw CurrentUser.teachersHidden();
+    }
+
     /** Public: reviews of a teacher (teacher user id). */
     @GetMapping("/teacher/{teacherId}")
-    public List<ReviewView> byTeacher(@PathVariable UUID teacherId) {
+    public List<ReviewView> byTeacher(Authentication a, @PathVariable UUID teacherId) {
+        hideOtherTeachers(a, teacherId);
         return views(r.findByTeacherIdOrderByCreatedAtDesc(teacherId));
     }
 
     /** Public: averages per criterion for a teacher's profile page. */
     @GetMapping("/teacher/{teacherId}/summary")
-    public QualityService.Summary summary(@PathVariable UUID teacherId) {
+    public QualityService.Summary summary(Authentication a, @PathVariable UUID teacherId) {
+        hideOtherTeachers(a, teacherId);
         return quality.summary(r.findByTeacherIdOrderByCreatedAtDesc(teacherId));
     }
 

@@ -56,7 +56,8 @@ public class MessagingController {
     public ConversationView conversation(Authentication a, @RequestBody StartConversation in) {
         UUID me = CurrentUser.id(a);
         if (in.userId() == null || in.userId().equals(me)) throw CurrentUser.badRequest("Destinataire invalide");
-        users.findById(in.userId()).orElseThrow(() -> CurrentUser.notFound("Destinataire"));
+        var other = users.findById(in.userId()).orElseThrow(() -> CurrentUser.notFound("Destinataire"));
+        if (CurrentUser.isTeacher(a) && other.getRole() == com.profa.user.Role.TEACHER) throw CurrentUser.teachersHidden();
         Conversation existing = c.findByUserAOrUserBOrderByUpdatedAtDesc(me, me).stream()
                 .filter(x -> x.hasParticipant(in.userId())).findFirst().orElse(null);
         if (existing != null) return view(existing, me);

@@ -81,9 +81,10 @@ public class TeacherController {
         };
     }
 
-    /** Public, paginated search executed in the database. Cached 30 s by browsers/CDN. */
+    /** Public, paginated search executed in the database (refused to teachers). Cached 30 s by the browser only. */
     @GetMapping
-    public ResponseEntity<PageResponse<TeacherCard>> search(@RequestParam(required = false) String q,
+    public ResponseEntity<PageResponse<TeacherCard>> search(Authentication a,
+                                                            @RequestParam(required = false) String q,
                                                             @RequestParam(required = false) String subject,
                                                             @RequestParam(required = false) String level,
                                                             @RequestParam(required = false) String city,
@@ -96,6 +97,7 @@ public class TeacherController {
                                                             @RequestParam(defaultValue = "relevance") String sort,
                                                             @RequestParam(defaultValue = "0") int page,
                                                             @RequestParam(required = false) Integer size) {
+        if (CurrentUser.isTeacher(a)) throw CurrentUser.teachersHidden();
         var s = billing.settings();
         // Home lessons: only teachers with an approved criminal record when the rule is on.
         boolean homeOnly = mode != null && mode.trim().equalsIgnoreCase("HOME") && s.isRequireRecordForHome();
@@ -107,7 +109,9 @@ public class TeacherController {
         Map<UUID, User> byId = users.findAllById(result.getContent().stream().map(TeacherProfile::getUserId).toList())
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(30, TimeUnit.SECONDS).cachePublic())
+                // Private: the answer depends on who asks (teachers are refused), so no shared/CDN cache.
+                .cacheControl(CacheControl.maxAge(30, TimeUnit.SECONDS).cachePrivate())
+                .varyBy("Authorization")
                 .body(PageResponse.of(result, p -> card(p, byId.get(p.getUserId()), certs.getOrDefault(p.getUserId(), List.of()))));
     }
 
@@ -117,6 +121,8 @@ public class TeacherController {
         TeacherProfile p = repo.findById(id).or(() -> repo.findByUserId(id))
                 .orElseThrow(() -> CurrentUser.notFound("Enseignant"));
         User u = users.findById(p.getUserId()).orElseThrow(() -> CurrentUser.notFound("Enseignant"));
+        // A teacher only ever sees their own profile; others look like they do not exist.
+        if (CurrentUser.isTeacher(a) && !a.getName().equals(p.getUserId().toString())) throw CurrentUser.notFound("Enseignant");
         boolean privileged = a != null && a.isAuthenticated() && !"anonymousUser".equals(a.getName())
                 && (CurrentUser.isAdmin(a) || a.getName().equals(p.getUserId().toString()));
         if (!privileged && (!u.isEnabled() || !p.isDocumentsComplete() || p.isSuspended())) throw CurrentUser.notFound("Enseignant");

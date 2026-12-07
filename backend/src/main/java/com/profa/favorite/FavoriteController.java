@@ -27,6 +27,7 @@ public class FavoriteController {
     @PostMapping("/{teacherUserId}")
     public Map<String, Boolean> add(Authentication a, @PathVariable UUID teacherUserId) {
         UUID me = CurrentUser.id(a);
+        if (CurrentUser.isTeacher(a)) throw CurrentUser.teachersHidden();
         teachers.findByUserId(teacherUserId).orElseThrow(() -> CurrentUser.notFound("Enseignant"));
         if (r.findByUserIdAndTeacherUserId(me, teacherUserId).isEmpty()) {
             Favorite f = new Favorite();

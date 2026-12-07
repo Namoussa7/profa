@@ -19,6 +19,12 @@ export const guestGuard:CanActivateFn=()=>{
  return auth.isLogged()?inject(Router).createUrlTree([auth.home()]):true;
 };
 
+/** Teachers never browse other teachers: the family home page and the search send them to their space. */
+export const notTeacherGuard:CanActivateFn=()=>{
+ const auth=inject(AuthService);
+ return auth.isLogged()&&auth.role()==='TEACHER'?inject(Router).createUrlTree(['/dashboard']):true;
+};
+
 /** Job offers are B2B: parents are sent back to their space. Visitors see an invitation to sign in. */
 export const notParentGuard:CanActivateFn=()=>{
  const auth=inject(AuthService);

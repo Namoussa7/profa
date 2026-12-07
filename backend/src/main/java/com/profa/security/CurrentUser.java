@@ -31,6 +31,15 @@ public final class CurrentUser {
         return hasRole(auth, "ADMIN");
     }
 
+    /** Teachers never see other teachers (profiles, search, reviews, contact). */
+    public static boolean isTeacher(Authentication auth) {
+        return hasRole(auth, "TEACHER");
+    }
+
+    public static ResponseStatusException teachersHidden() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN, "Les enseignants ne peuvent pas consulter les autres enseignants");
+    }
+
     public static ResponseStatusException forbidden() {
         return new ResponseStatusException(HttpStatus.FORBIDDEN, "Action non autorisée");
     }
