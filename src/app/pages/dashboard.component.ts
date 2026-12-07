@@ -3,6 +3,7 @@ import {RingComponent} from '../core/ring.component';
 import {CountUpDirective} from '../core/count-up.directive';
 import {Component,inject,OnInit,OnDestroy} from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {DomSanitizer,SafeResourceUrl} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute,Router,RouterLink} from '@angular/router';
 import {ApiService,errorMessage} from '../core/api.service';
@@ -31,77 +32,63 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(flash){<p class="success" role="status">{{flash}}</p>}
    @if(error){<p class="error" role="alert">{{error}}</p>}
 
-   @if(role==='TEACHER'&&docsLoaded){
-   <article class="card mandatory" [class.done]="docsComplete()">
+   @if(secs().length>1){
+   <nav class="sec-tabs" role="tablist" aria-label="Sections de mon espace">
+     @for(s of secs();track s.id){<button type="button" role="tab" [attr.aria-selected]="show(s.id)" [class.active]="show(s.id)" (click)="pick(s.id)"><app-icon [name]="s.icon" [size]="16"/>{{s.label}}@if(s.badge){<b class="tab-badge">{{s.badge}}</b>}@if(s.alert){<i class="tab-alert" title="Action requise"></i>}</button>}
+   </nav>
+   }
+
+   @if(role==='TEACHER'&&docsLoaded&&show('documents')){
+   <article id="documents" class="card block mandatory" [class.done]="docsComplete()">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon [name]="docsComplete()?'check':'shield'" [size]="18"/></span>{{docsComplete()?'Dossier enseignant complet':'Étape obligatoire : votre dossier enseignant'}}</h3>
-       <small>{{docsComplete()?'Votre CV et votre diplôme sont enregistrés. L’équipe KalanLink les vérifie pour vous attribuer le badge « Vérifié ».':'Envoyez votre CV et votre diplôme au format PDF (5 Mo max chacun). Sans ces deux documents, votre profil n’apparaît pas dans la recherche et vous ne pouvez ni accepter de cours ni postuler.'}}</small></div></div>
-     <div class="doc-tiles">
-       @for(t of REQUIRED_DOCS;track t){
-         <div class="doc-tile" [class.ok]="docOk(t)" [class.ko]="docFor(t)?.status==='REJECTED'">
-           <div class="doc-head"><span class="doc-ic"><app-icon name="file" [size]="22"/></span><div><strong>{{DOC_TYPES[t]}}</strong><small>PDF obligatoire</small></div>
-             @if(docFor(t); as d){<span class="status" [class]="sc(d.status)">{{L(STATUS,d.status)}}</span>}@else{<span class="status ko">Manquant</span>}</div>
-           @if(docFor(t); as d){
-             @if(d.hasFile){<p class="doc-file"><app-icon name="file" [size]="14"/>{{d.fileName}} · {{kb(d.sizeBytes)}}</p>}
-             @if(d.rejectionReason){<p class="error small">Refusé : {{d.rejectionReason}}</p>}
-           }
-           <div class="row-actions">
-             @if(docFor(t)?.hasFile){<button class="btn small ghost" (click)="viewDoc(docFor(t))"><app-icon name="eye" [size]="16"/>Voir</button>}
-             <label class="btn small file-btn" [class.ghost]="docOk(t)">{{uploading[t]?'Envoi en cours…':(docFor(t)?.hasFile?'Remplacer':'Envoyer le PDF')}}<input type="file" accept="application/pdf,.pdf" (change)="uploadDoc(t,$event)" hidden [disabled]="uploading[t]"></label>
+       <small>{{docsComplete()?'Votre CV et votre diplôme sont enregistrés. Choisissez un document pour voir son contenu.':'Envoyez votre CV et votre diplôme au format PDF (5 Mo max chacun). Sans ces deux documents, votre profil n’apparaît pas dans la recherche et vous ne pouvez ni accepter de cours ni postuler.'}}</small></div></div>
+     <div class="doc-browser">
+       <div class="doc-list">
+         <div role="listbox" aria-label="Documents du dossier">
+         @for(it of docItems();track it.key){
+           <button type="button" role="option" class="doc-pick" [class.active]="selItem()?.key===it.key" [attr.aria-selected]="selItem()?.key===it.key" (click)="pickDoc(it)">
+             <span class="doc-ic"><app-icon name="file" [size]="18"/></span>
+             <span class="doc-pick-txt"><b>{{it.label}}</b><small>{{it.required?'Obligatoire':'Complémentaire'}}@if(it.doc?.hasFile){ · {{kb(it.doc.sizeBytes)}}}</small></span>
+             @if(it.doc){<span class="status" [class]="sc(it.doc.status)">{{L(STATUS,it.doc.status)}}</span>}@else{<span class="status ko">Manquant</span>}
+           </button>
+         }
+         </div>
+         <div class="doc-add">
+           <small>Ajouter une pièce complémentaire</small>
+           <div class="inline-form">
+             <select name="type" [(ngModel)]="doc.type" aria-label="Type de document">@for(k of optionalDocKeys;track k){<option [value]="k">{{DOC_TYPES[k]}}</option>}</select>
+             <label class="btn small file-btn">{{uploading[doc.type]?'Envoi…':'Choisir un PDF'}}<input type="file" accept="application/pdf,.pdf" (change)="uploadDoc(doc.type,$event)" hidden></label>
            </div>
          </div>
+       </div>
+       @if(selItem(); as it){
+       <div class="doc-view">
+         <div class="doc-view-head">
+           <div><strong>{{it.label}}</strong><small>@if(it.doc?.hasFile){<span>{{it.doc.fileName}} · envoyé le {{it.doc.createdAt | date:'d MMM y'}}</span>}@else if(it.doc){<span>Ancien lien : à renvoyer en PDF</span>}@else{<span>Aucun fichier envoyé</span>}</small></div>
+           <div class="row-actions">
+             @if(it.doc?.hasFile){<button type="button" class="btn small ghost" (click)="viewDoc(it.doc)"><app-icon name="eye" [size]="16"/>{{wide?'Plein écran':'Ouvrir'}}</button>}
+             @if(it.required){<label class="btn small file-btn" [class.ghost]="docOk(it.type)">{{uploading[it.type]?'Envoi en cours…':(it.doc?.hasFile?'Remplacer':'Envoyer le PDF')}}<input type="file" accept="application/pdf,.pdf" (change)="uploadDoc(it.type,$event)" hidden [disabled]="uploading[it.type]"></label>}
+             @if(!it.required&&it.doc&&it.doc.status!=='APPROVED'){<button type="button" class="btn small ghost" (click)="deleteDoc(it.doc)" aria-label="Supprimer"><app-icon name="trash" [size]="16"/></button>}
+           </div>
+         </div>
+         @if(it.doc?.rejectionReason){<p class="error small">Refusé : {{it.doc.rejectionReason}}</p>}
+         @if(it.doc?.hasFile){
+           @if(!wide){<button type="button" class="doc-open" (click)="viewDoc(it.doc)"><app-icon name="file" [size]="28"/><span><b>Voir le contenu</b><small>Le PDF s’ouvre dans la visionneuse du téléphone</small></span></button>}
+           @else if(previewUrl){<iframe class="doc-frame" [src]="previewUrl" [title]="'Contenu : '+it.label"></iframe>}
+           @else if(previewError){<p class="empty-inline">Impossible d’afficher ce document ici. Utilisez « Plein écran ».</p>}
+           @else{<p class="empty-inline">Chargement du document…</p>}
+         } @else {
+           <div class="doc-open empty"><app-icon name="file" [size]="28"/><span><b>Pas encore de fichier</b><small>{{it.required?'Envoyez ce document en PDF (5 Mo max).':'Renvoyez ce document en PDF.'}}</small></span></div>
+         }
+       </div>
        }
      </div>
    </article>
    }
 
 
-   <div class="v35-grid">
-     <div class="v35-main">
-       <div class="kpi-row">
-         @for(k of stats();track k.label){
-           <div class="kpi"><div class="kpi-top"><span class="kpi-ic"><app-icon [name]="k.icon" [size]="18"/></span><small>{{k.label}}</small></div>
-             <div class="kpi-num"><strong [countUp]="k.value"></strong>@if(k.spark){<span class="spark" aria-hidden="true">@for(h of k.spark;track $index){<i [style.height.%]="h"></i>}</span>}</div>
-             <span class="kpi-hint">{{k.hint}}</span></div>
-         }
-       </div>
-       <h2 class="glance">Votre progression <span class="serif">en un coup d’œil</span></h2>
-       <div class="ring-row">
-         @for(g of gauges();track g.label){
-           <article class="ring-card">
-             <div class="ring-card-head"><span class="kpi-ic"><app-icon [name]="g.icon" [size]="18"/></span><div><strong>{{g.label}}</strong><small>{{g.sub}}</small></div></div>
-             <div class="ring-card-body"><app-ring [value]="g.value" [color]="g.color" [label]="g.label" [caption]="g.caption||''"/>
-               <ul>@for(l of g.lines;track l[0]){<li><span>{{l[0]}}</span><b>{{l[1]}}</b></li>}</ul></div>
-             @if(g.link){<a class="text-link" [routerLink]="g.link">{{g.cta}} <app-icon name="arrow" [size]="14"/></a>}
-           </article>
-         }
-       </div>
-     </div>
-
-     <aside class="v35-side">
-       <article class="monitor">
-         <div class="monitor-head"><strong>{{role==='SCHOOL'?'Recrutement':'Activité'}}</strong><span class="monitor-chip">8 semaines</span></div>
-         <svg class="monitor-chart" viewBox="0 0 240 80" preserveAspectRatio="none" role="img" [attr.aria-label]="'Activité des 8 dernières semaines : '+activity().join(', ')">
-           <defs><linearGradient id="mon-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c8cff" stop-opacity=".45"/><stop offset="1" stop-color="#7c8cff" stop-opacity="0"/></linearGradient></defs>
-           <path [attr.d]="chart().area" fill="url(#mon-area)"/><path [attr.d]="chart().line" class="monitor-line"/>
-         </svg>
-         <div class="monitor-next">
-           @if(nextItem(); as n){<small>{{n.kicker}}</small><strong>{{n.title}}</strong><span>{{n.sub}}</span>}
-           @else{<small>{{role==='SCHOOL'?'Aucune offre':'Aucun cours prévu'}}</small><span>{{role==='SCHOOL'?'Publiez une offre pour recevoir des candidatures.':'Vos prochains cours apparaîtront ici.'}}</span>}
-         </div>
-         <div class="monitor-kpis">@for(m of monitorKpis();track m.label){<div><small>{{m.label}}</small><strong><span [countUp]="m.value"></span>@if(m.unit){<em>{{m.unit}}</em>}</strong></div>}</div>
-         <a class="monitor-cta" [routerLink]="monitorCta().link">{{monitorCta().label}}<app-icon name="arrow" [size]="15"/></a>
-       </article>
-       <article class="card people">
-         <div class="section-row"><h3>{{peopleTitle()}}</h3><span class="live-chip"><i class="live"></i>{{people().length}}</span></div>
-         @for(p of people();track p.id){
-           <a class="person" [routerLink]="p.link"><span class="avatar">{{p.initials}}</span><span><b>{{p.name}}</b><small>{{p.sub}}</small></span>@if(p.tag){<em [class.ok]="p.ok">{{p.tag}}</em>}</a>
-         } @empty {<p class="empty-inline">{{role==='PARENT'?'Ajoutez des enseignants en favoris avec le cœur depuis la recherche.':role==='SCHOOL'?'Aucune offre publiée.':'Vos élèves apparaîtront ici.'}}</p>}
-       </article>
-     </aside>
-   </div>
-
-   @if(role==='TEACHER'&&cert){
-   <article class="card block cert-card" [class.done]="cert.certified">
+   @if(role==='TEACHER'&&cert&&show('certification')){
+   <article id="certification" class="card block cert-card" [class.done]="cert.certified">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="shield" [size]="18"/></span>{{cert.certified?'Vous êtes Certifié KalanLink':'Certification KalanLink'}}</h3>
        <small>@if(cert.suspended){<b class="ko-text">Profil suspendu : {{cert.suspendedReason}}</b>}@else{<span>{{certDone()}} / {{cert.steps.length}} étapes · les profils certifiés sont choisis en priorité par les parents</span>}</small></div>
        <a class="btn small" routerLink="/certification">{{cert.certified?'Voir':'Continuer'}}</a></div>
@@ -109,7 +96,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    </article>
    }
 
-   @if(role==='TEACHER'&&earnings){
+   @if(role==='TEACHER'&&earnings&&show('revenus')){
    <article id="revenus" class="card block earnings">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="wallet" [size]="18"/></span>Mes revenus</h3>
        <small>@if(earnings.monetizationEnabled){<span>Commission KalanLink : <b>{{earnings.commissionRate}} %</b> sur les cours payés en ligne · {{earnings.loyaltyRate}} % au-delà de {{earnings.loyaltyHours}} h de cours ({{earnings.completedHours|number:'1.0-1'}} h actuellement)</span>}@else{<span>Phase de lancement : <b>aucune commission</b> sur vos cours.</span>}</small></div>
@@ -123,7 +110,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    </article>
    }
 
-   @if(role==='SCHOOL'&&billing){
+   @if(role==='SCHOOL'&&billing&&show('formule')){
    <article id="formule" class="card block plan-card" [class.paid]="billing.plan.paid">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="star" [size]="18"/></span>Votre formule : {{planLabel(billing.plan.code)}}</h3>
        <small>@if(billing.plan.paid){<span>Active jusqu’au <b>{{billing.plan.endsAt|date:'d MMM y'}}</b>@if(billing.plan.featured){<span> · vos offres sont « À la une »</span>}</span>}
@@ -146,6 +133,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
    <!-- PARENT & TEACHER : réservations -->
    @if(role==='PARENT'||role==='TEACHER'){
+   @if(show('cours')){
    <article id="cours" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="calendar" [size]="18"/></span>Mes cours</h3><small>Réservations à venir et passées</small></div>@if(role==='PARENT'){<a class="btn small" routerLink="/enseignants">+ Réserver un cours</a>}</div>
      @for(b of bookings;track b.id){
@@ -191,7 +179,9 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
        </div>
      } @empty {<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}
    </article>
+   }
 
+   @if(show('demandes')){
    <article id="demandes" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="send" [size]="18"/></span>Demandes de cours</h3><small>{{role==='PARENT'?'Vos demandes envoyées':'Demandes reçues et demandes ouvertes'}}</small></div></div>
      @for(r of requests;track r.id){
@@ -208,6 +198,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      } @empty {<p class="empty-inline">Aucune demande.</p>}
    </article>
    }
+   }
 
 
    @if(role==='TEACHER'){
@@ -215,27 +206,17 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      <a routerLink="/qualite"><span class="h-ic"><app-icon name="star" [size]="18"/></span><span><b>Qualité de mes cours</b><small>Notes détaillées des familles et des élèves, réponses aux avis</small></span><app-icon name="arrow" [size]="18"/></a>
      <a routerLink="/accompagnement"><span class="h-ic"><app-icon name="book" [size]="18"/></span><span><b>Formations et ressources</b><small>Leçons courtes et fiches à imprimer pour vos cours</small></span><app-icon name="arrow" [size]="18"/></a>
    </div>
-   <div class="modern-dash-grid">
-     <article id="documents" class="card block">
-       <div class="section-row"><div><h3><span class="h-ic"><app-icon name="file" [size]="18"/></span>Tous mes documents</h3><small>Pièces complémentaires (facultatives) : identité, attestations…</small></div></div>
-       @for(d of documents;track d.id){
-         <div class="row-item compact"><div class="row-main"><strong>{{L(DOC_TYPES,d.type)}}</strong><small>@if(d.hasFile){<span>{{d.fileName}} · {{kb(d.sizeBytes)}}</span>}@else{<span>Ancien lien : à renvoyer en PDF</span>}@if(d.rejectionReason){<span> · Motif : {{d.rejectionReason}}</span>}</small></div><span class="status" [class]="sc(d.status)">{{L(STATUS,d.status)}}</span><div class="row-actions">@if(d.hasFile){<button class="btn small ghost" (click)="viewDoc(d)" aria-label="Voir le PDF"><app-icon name="eye" [size]="16"/></button>}@if(d.status!=='APPROVED'){<button class="btn small ghost" (click)="deleteDoc(d)" aria-label="Supprimer"><app-icon name="trash" [size]="16"/></button>}</div></div>
-       } @empty {<p class="empty-inline">Aucun document envoyé.</p>}
-       <div class="inline-form">
-         <select name="type" [(ngModel)]="doc.type" aria-label="Type de document">@for(k of optionalDocKeys;track k){<option [value]="k">{{DOC_TYPES[k]}}</option>}</select>
-         <label class="btn small file-btn">{{uploading[doc.type]?'Envoi…':'Choisir un PDF'}}<input type="file" accept="application/pdf,.pdf" (change)="uploadDoc(doc.type,$event)" hidden></label>
-       </div>
-     </article>
+   @if(show('candidatures')){
      <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
        @for(a of applications;track a.id){
          <div class="row-item compact"><div class="row-main"><strong>{{a.jobTitle}}</strong><small>Envoyée le {{a.createdAt | date:'d MMM y'}}</small></div><span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span></div>
        } @empty {<p class="empty-inline">Aucune candidature.</p>}
      </article>
-   </div>
+   }
    }
 
-   @if(role==='SCHOOL'){
+   @if(role==='SCHOOL'&&show('offres')){
    <article id="offres" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes offres d’emploi</h3><small>Publiez, fermez et suivez vos recrutements</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
      @for(j of jobs;track j.id){
@@ -258,10 +239,55 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      } @empty {<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}
    </article>
    }
+
+   <div class="v35-grid">
+     <div class="v35-main">
+       <div class="kpi-row">
+         @for(k of stats();track k.label){
+           <div class="kpi"><div class="kpi-top"><span class="kpi-ic"><app-icon [name]="k.icon" [size]="18"/></span><small>{{k.label}}</small></div>
+             <div class="kpi-num"><strong [countUp]="k.value"></strong>@if(k.spark){<span class="spark" aria-hidden="true">@for(h of k.spark;track $index){<i [style.height.%]="h"></i>}</span>}</div>
+             <span class="kpi-hint">{{k.hint}}</span></div>
+         }
+       </div>
+       <h2 class="glance">Votre progression <span class="serif">en un coup d’œil</span></h2>
+       <div class="ring-row">
+         @for(g of gauges();track g.label){
+           <article class="ring-card">
+             <div class="ring-card-head"><span class="kpi-ic"><app-icon [name]="g.icon" [size]="18"/></span><div><strong>{{g.label}}</strong><small>{{g.sub}}</small></div></div>
+             <div class="ring-card-body"><app-ring [value]="g.value" [color]="g.color" [label]="g.label" [caption]="g.caption||''"/>
+               <ul>@for(l of g.lines;track l[0]){<li><span>{{l[0]}}</span><b>{{l[1]}}</b></li>}</ul></div>
+             @if(g.link){<a class="text-link" [routerLink]="g.link">{{g.cta}} <app-icon name="arrow" [size]="14"/></a>}
+           </article>
+         }
+       </div>
+     </div>
+
+     <aside class="v35-side">
+       <article class="monitor">
+         <div class="monitor-head"><strong>{{role==='SCHOOL'?'Recrutement':'Activité'}}</strong><span class="monitor-chip">8 semaines</span></div>
+         <svg class="monitor-chart" viewBox="0 0 240 80" preserveAspectRatio="none" role="img" [attr.aria-label]="'Activité des 8 dernières semaines : '+activity().join(', ')">
+           <defs><linearGradient id="mon-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c8cff" stop-opacity=".45"/><stop offset="1" stop-color="#7c8cff" stop-opacity="0"/></linearGradient></defs>
+           <path [attr.d]="chart().area" fill="url(#mon-area)"/><path [attr.d]="chart().line" class="monitor-line"/>
+         </svg>
+         <div class="monitor-next">
+           @if(nextItem(); as n){<small>{{n.kicker}}</small><strong>{{n.title}}</strong><span>{{n.sub}}</span>}
+           @else{<small>{{role==='SCHOOL'?'Aucune offre':'Aucun cours prévu'}}</small><span>{{role==='SCHOOL'?'Publiez une offre pour recevoir des candidatures.':'Vos prochains cours apparaîtront ici.'}}</span>}
+         </div>
+         <div class="monitor-kpis">@for(m of monitorKpis();track m.label){<div><small>{{m.label}}</small><strong><span [countUp]="m.value"></span>@if(m.unit){<em>{{m.unit}}</em>}</strong></div>}</div>
+         <a class="monitor-cta" [routerLink]="monitorCta().link">{{monitorCta().label}}<app-icon name="arrow" [size]="15"/></a>
+       </article>
+       <article class="card people">
+         <div class="section-row"><h3>{{peopleTitle()}}</h3><span class="live-chip"><i class="live"></i>{{people().length}}</span></div>
+         @for(p of people();track p.id){
+           <a class="person" [routerLink]="p.link"><span class="avatar">{{p.initials}}</span><span><b>{{p.name}}</b><small>{{p.sub}}</small></span>@if(p.tag){<em [class.ok]="p.ok">{{p.tag}}</em>}</a>
+         } @empty {<p class="empty-inline">{{role==='PARENT'?'Ajoutez des enseignants en favoris avec le cœur depuis la recherche.':role==='SCHOOL'?'Aucune offre publiée.':'Vos élèves apparaîtront ici.'}}</p>}
+       </article>
+     </aside>
+   </div>
  </section>`
 })
 export class DashboardComponent implements OnInit,OnDestroy{
- auth=inject(AuthService);api=inject(ApiService);router=inject(Router);route=inject(ActivatedRoute);
+ auth=inject(AuthService);api=inject(ApiService);router=inject(Router);route=inject(ActivatedRoute);sanitizer=inject(DomSanitizer);
  STATUS=STATUS;MODES=MODES;PAY_METHODS=PAY_METHODS;DOC_TYPES=DOC_TYPES;APP_STATUSES=APP_STATUSES;L=label;sc=statusClass;
  payKeys=Object.keys(PAY_METHODS);optionalDocKeys=Object.keys(DOC_TYPES).filter(k=>!REQUIRED_DOCS.includes(k));REQUIRED_DOCS=REQUIRED_DOCS;
  role=this.auth.role();
@@ -281,11 +307,12 @@ export class DashboardComponent implements OnInit,OnDestroy{
   this.load();
   this.route.fragment.subscribe(f=>this.reveal(f));
  }
- ngOnDestroy(){clearInterval(this.revealTimer)}
+ ngOnDestroy(){clearInterval(this.revealTimer);this.clearPreview()}
  /** Opened from a notification (/dashboard#cours…): sections appear once their data has loaded, so wait for the anchor. */
  private revealTimer:any;
  private reveal(id:string|null){
   clearInterval(this.revealTimer);if(!id)return;
+  this.sec=id;
   let tries=0;
   this.revealTimer=setInterval(()=>{
    const el=document.getElementById(id);
@@ -431,6 +458,63 @@ export class DashboardComponent implements OnInit,OnDestroy{
  docFor(t:string){return this.documents.find(d=>d.type===t)}
  docOk(t:string){const d=this.docFor(t);return !!d&&d.hasFile&&d.status!=='REJECTED'}
  docsComplete(){return REQUIRED_DOCS.every(t=>this.docOk(t))}
+ // ---- Sections in tabs: one section at a time, easier to reach on a phone
+ sec:string|null=sessionStorage.getItem('kl_dash_sec');
+ secs(){
+  const n=(x:number)=>x||0;
+  const out:{id:string;label:string;icon:string;badge?:number;alert?:boolean}[]=[];
+  if(this.role==='TEACHER'&&this.docsLoaded)out.push({id:'documents',label:'Dossier',icon:'file',alert:!this.docsComplete()});
+  if(this.role==='PARENT'||this.role==='TEACHER'){
+   out.push({id:'cours',label:'Cours',icon:'calendar',badge:n(this.bookings.filter(b=>b.status==='PENDING_PAYMENT'||b.status==='CONFIRMED').length)});
+   out.push({id:'demandes',label:'Demandes',icon:'send',badge:n(this.requests.filter(r=>r.status==='PENDING').length)});
+  }
+  if(this.role==='TEACHER'){
+   if(this.earnings)out.push({id:'revenus',label:'Revenus',icon:'wallet'});
+   if(this.cert)out.push({id:'certification',label:'Certification',icon:'shield',alert:!!this.cert.suspended});
+   out.push({id:'candidatures',label:'Candidatures',icon:'briefcase',badge:this.applications.length});
+  }
+  if(this.role==='SCHOOL'){
+   out.push({id:'offres',label:'Offres',icon:'briefcase',badge:this.jobs.filter(j=>j.status==='OPEN').length});
+   if(this.billing)out.push({id:'formule',label:'Formule',icon:'star'});
+  }
+  return out;
+ }
+ current(){
+  const list=this.secs();
+  if(this.sec&&list.some(s=>s.id===this.sec))return this.sec;
+  if(this.role==='TEACHER'&&this.docsLoaded&&!this.docsComplete())return 'documents';
+  return list[0]?.id;
+ }
+ show(id:string){return this.current()===id}
+ pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id)}
+
+ // ---- Teacher file: pick a document, see its content next to the list
+ wide=typeof window!=='undefined'&&window.matchMedia('(min-width: 900px)').matches;
+ selKey:string|null=null;previewUrl:SafeResourceUrl|null=null;previewError=false;
+ private rawPreview:string|null=null;private previewFor:string|null=null;
+ docItems(){
+  const req=REQUIRED_DOCS.map(t=>({key:t,type:t,label:DOC_TYPES[t],required:true,doc:this.docFor(t)}));
+  const extra=this.documents.filter(d=>!REQUIRED_DOCS.includes(d.type)).map(d=>({key:d.id,type:d.type,label:label(DOC_TYPES,d.type),required:false,doc:d}));
+  return [...req,...extra];
+ }
+ selItem(){
+  const items=this.docItems();const it=items.find(i=>i.key===this.selKey)||items[0];
+  if(it)this.loadPreview(it.doc);
+  return it;
+ }
+ pickDoc(it:any){this.selKey=it.key;if(!this.wide)setTimeout(()=>document.querySelector('.doc-view')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
+ /** Fetches the selected PDF once (the JWT cannot go in an iframe URL) and shows it inline on wide screens. */
+ private loadPreview(d:any){
+  const id=d?.hasFile?d.id:null;
+  if(!this.wide||id===this.previewFor)return;
+  this.previewFor=id;this.clearPreview();
+  if(!id)return;
+  this.api.getBlob(`/api/v1/documents/${id}/file`).subscribe({
+   next:b=>{if(this.previewFor!==id)return;this.rawPreview=URL.createObjectURL(b);this.previewUrl=this.sanitizer.bypassSecurityTrustResourceUrl(this.rawPreview+'#toolbar=0&navpanes=0')},
+   error:()=>{if(this.previewFor===id)this.previewError=true}
+  });
+ }
+ private clearPreview(){if(this.rawPreview)URL.revokeObjectURL(this.rawPreview);this.rawPreview=null;this.previewUrl=null;this.previewError=false}
  kb(n:number){return n>=1048576?(n/1048576).toFixed(1)+' Mo':Math.max(1,Math.round((n||0)/1024))+' Ko'}
  viewDoc(d:any){if(d)this.api.openPdf(`/api/v1/documents/${d.id}/file`)}
  /** Client-side checks first (type, 5 MB), then multipart upload. */
@@ -442,7 +526,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
   const form=new FormData();form.append('type',type);form.append('file',file,file.name);
   this.uploading={...this.uploading,[type]:true};this.error='';
   this.api.upload<any>('/api/v1/documents',form).subscribe({
-   next:d=>{this.uploading={...this.uploading,[type]:false};this.documents=[d,...this.documents.filter(x=>x.id!==d.id)];this.computeCompletion();this.ok(DOC_TYPES[type]+' envoyé. Il sera vérifié par l’équipe KalanLink.')},
+   next:d=>{this.uploading={...this.uploading,[type]:false};this.previewFor=null;this.selKey=REQUIRED_DOCS.includes(type)?type:d.id;this.documents=[d,...this.documents.filter(x=>x.id!==d.id)];this.computeCompletion();this.ok(DOC_TYPES[type]+' envoyé. Il sera vérifié par l’équipe KalanLink.')},
    error:e=>{this.uploading={...this.uploading,[type]:false};this.ko(e)}});
  }
  viewCv(teacherId:string){

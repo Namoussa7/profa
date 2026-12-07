@@ -15,6 +15,8 @@ export class ApiService{
  delete<T>(url:string,body?:any){return this.http.delete<T>(`${API_BASE_URL}${url}`,body?{body}:{})}
  /** multipart/form-data upload (the browser sets the boundary). */
  upload<T>(url:string,form:FormData){return this.http.post<T>(`${API_BASE_URL}${url}`,form)}
+ /** Authenticated file as a Blob (e.g. a PDF shown inline). */
+ getBlob(url:string){return this.http.get(`${API_BASE_URL}${url}`,{responseType:'blob'})}
  /** Opens an authenticated PDF in a new tab (the JWT cannot be put in a plain link). */
  openPdf(url:string){
   const tab=window.open('','_blank');
