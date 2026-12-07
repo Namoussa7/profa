@@ -567,7 +567,8 @@ export class DashboardComponent implements OnInit,OnDestroy{
  pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id);this.revealTab()}
  /** Keeps the selected tab visible when the bar scrolls sideways (phones). */
  /** Tabs no longer scroll sideways (they wrap), so nothing to bring into view. */
- revealTab(){}
+ /** Brings the selected tab into the visible part of the strip by moving only the strip (never the page). */
+ revealTab(){setTimeout(()=>{const n=document.querySelector('.sec-tabs') as HTMLElement|null,b=n?.querySelector('button.active') as HTMLElement|null;if(!n||!b)return;const l=b.offsetLeft-n.offsetLeft,r=l+b.offsetWidth;if(l<n.scrollLeft)n.scrollLeft=l-8;else if(r>n.scrollLeft+n.clientWidth)n.scrollLeft=r-n.clientWidth+8})}
 
  // ---- Teacher file: pick a document, see its content next to the list
  wide=typeof window!=='undefined'&&window.matchMedia('(min-width: 900px)').matches;

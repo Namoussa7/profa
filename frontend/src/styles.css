@@ -1287,10 +1287,10 @@ html,body{overscroll-behavior:none}
 .plan-form .who-row label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-weight:500;font-size:14px}
 .plan-form .who-row input{width:auto}
 .plan-form .save-row{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
-/* Tabs: fixed in place, never scroll sideways; they wrap onto a second line when the screen is narrow */
-.sec-tabs,.dash-top .sec-tabs{flex-wrap:wrap;overflow:visible;overscroll-behavior:auto;touch-action:manipulation;row-gap:0}
+/* Tabs: one horizontal line you can swipe; the bar itself never bounces or shifts up/down */
+.sec-tabs,.dash-top .sec-tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.sec-tabs::-webkit-scrollbar{display:none}
 .sec-tabs button{flex:0 0 auto}
 @media(max-width:899px){
- .sec-tabs button,.sec-tabs button:first-child{padding:10px 9px;font-size:13.5px;gap:6px;min-height:40px}
- .sec-tabs button app-icon{display:none}
+ .sec-tabs button,.sec-tabs button:first-child{padding:11px 10px;font-size:14px;gap:6px;min-height:42px}
 }
