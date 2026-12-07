@@ -104,7 +104,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      <div class="earn-kpis">
        <div><small>À recevoir</small><strong>{{earnings.pendingBalance|number}} FCFA</strong><span>versé par KalanLink (Mobile Money)</span></div>
        <div><small>Total gagné</small><strong>{{earnings.totalEarned|number}} FCFA</strong><span>cours payés via KalanLink</span></div>
-       <div><small>Versements reçus</small><strong>{{earnings.payouts.length}}</strong><span>@if(earnings.payouts[0]){dernier le {{earnings.payouts[0].createdAt|date:'d MMM y'}}}@else{aucun pour l’instant}</span></div>
+       <div><small>Versements reçus</small><strong>{{earnings.payouts?.length||0}}</strong><span>@if(earnings.payouts?.[0]){dernier le {{earnings.payouts[0].createdAt|date:'d MMM y'}}}@else{aucun pour l’instant}</span></div>
      </div>
      <p class="muted small">Les cours réglés en espèces vous sont payés directement par le parent, sans commission.</p>
    </article>
@@ -202,10 +202,12 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
 
    @if(role==='TEACHER'){
+   @if(show('apercu')){
    <div class="coach-links">
      <a routerLink="/qualite"><span class="h-ic"><app-icon name="star" [size]="18"/></span><span><b>Qualité de mes cours</b><small>Notes détaillées des familles et des élèves, réponses aux avis</small></span><app-icon name="arrow" [size]="18"/></a>
      <a routerLink="/accompagnement"><span class="h-ic"><app-icon name="book" [size]="18"/></span><span><b>Formations et ressources</b><small>Leçons courtes et fiches à imprimer pour vos cours</small></span><app-icon name="arrow" [size]="18"/></a>
    </div>
+   }
    @if(show('candidatures')){
      <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
@@ -240,7 +242,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    </article>
    }
 
-   <div class="v35-grid">
+   @if(show('apercu')){
+   <div id="apercu" class="v35-grid">
      <div class="v35-main">
        <div class="kpi-row">
          @for(k of stats();track k.label){
@@ -284,6 +287,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
        </article>
      </aside>
    </div>
+   }
  </section>`
 })
 export class DashboardComponent implements OnInit,OnDestroy{
@@ -462,7 +466,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
  sec:string|null=sessionStorage.getItem('kl_dash_sec');
  secs(){
   const n=(x:number)=>x||0;
-  const out:{id:string;label:string;icon:string;badge?:number;alert?:boolean}[]=[];
+  const out:{id:string;label:string;icon:string;badge?:number;alert?:boolean}[]=[{id:'apercu',label:'Aperçu',icon:'grid'}];
   if(this.role==='TEACHER'&&this.docsLoaded)out.push({id:'documents',label:'Dossier',icon:'file',alert:!this.docsComplete()});
   if(this.role==='PARENT'||this.role==='TEACHER'){
    out.push({id:'cours',label:'Cours',icon:'calendar',badge:n(this.bookings.filter(b=>b.status==='PENDING_PAYMENT'||b.status==='CONFIRMED').length)});
