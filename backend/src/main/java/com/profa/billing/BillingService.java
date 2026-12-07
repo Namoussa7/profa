@@ -139,7 +139,7 @@ public class BillingService {
         sub.setReference("ABO-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT));
         SchoolSubscription saved = subscriptions.save(sub);
         users.findByRole(Role.ADMIN).forEach(a -> notifications.notify(a.getId(), "BILLING", "Demande d'abonnement",
-                "Formule " + plan + " — réf. " + saved.getReference(), "/admin"));
+                "Formule " + plan + " — réf. " + saved.getReference(), "/admin?onglet=billing"));
         return saved;
     }
 
@@ -166,7 +166,7 @@ public class BillingService {
         sub.setEndsAt(start.plus(PERIOD));
         SchoolSubscription saved = subscriptions.save(sub);
         notifications.notify(sub.getSchoolId(), "BILLING", "Abonnement activé",
-                "Votre formule " + sub.getPlan() + " est active jusqu'au " + saved.getEndsAt().toString().substring(0, 10) + ".", "/dashboard");
+                "Votre formule " + sub.getPlan() + " est active jusqu'au " + saved.getEndsAt().toString().substring(0, 10) + ".", "/dashboard#formule");
         return saved;
     }
 
@@ -229,7 +229,7 @@ public class BillingService {
         due.forEach(p -> p.setPayoutId(saved.getId()));
         payments.saveAll(due);
         notifications.notify(teacherId, "BILLING", "Versement effectué",
-                "KalanLink vous a versé " + amount + " FCFA" + (method == null ? "" : " par " + method) + ".", "/dashboard");
+                "KalanLink vous a versé " + amount + " FCFA" + (method == null ? "" : " par " + method) + ".", "/dashboard#revenus");
         return saved;
     }
 }

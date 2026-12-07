@@ -38,7 +38,7 @@ import {NetworkService} from './core/network.service';
        <div class="notif-panel" role="dialog" aria-label="Notifications" (click)="$event.stopPropagation()">
         <div class="notif-head"><strong>Notifications</strong>@if(unreadNotifs){<button type="button" class="text-link" (click)="readAll()">Tout marquer comme lu</button>}</div>
         @for(n of notifs;track n.id){
-         <a class="notif" [class.unread]="!n.read" [routerLink]="n.link||'/dashboard'" (click)="open(n)"><strong>{{n.title}}</strong><small>{{n.body}}</small><em>{{n.createdAt | date:'d MMM, HH:mm'}}</em></a>
+         <a class="notif" [class.unread]="!n.read" [attr.href]="n.link||'/dashboard'" (click)="open(n,$event)"><strong>{{n.title}}</strong><small>{{n.body}}</small><em>{{n.createdAt | date:'d MMM, HH:mm'}}</em></a>
         } @empty {<p class="empty-inline pad">Rien de nouveau pour l’instant.</p>}
         <a class="notif" routerLink="/notifications" (click)="notifsOpen=false"><strong>Voir toutes les notifications</strong></a>
        </div>
@@ -177,6 +177,7 @@ export class AppComponent implements OnInit,OnDestroy{
  /** Teachers cannot look up other teachers. */
  canSearch(){return this.auth.role()!=='TEACHER'}
  toggleNotifs(){this.notifsOpen=!this.notifsOpen;if(this.notifsOpen)this.api.get<any[]>('/api/v1/notifications').subscribe({next:x=>this.notifs=x,error:()=>{}})}
- open(n:any){this.notifsOpen=false;if(!n.read)this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>this.refresh(),error:()=>{}})}
+ /** Marks the notification read and opens its page (links may carry ?onglet=… or #section, so navigateByUrl rather than routerLink). */
+ open(n:any,e?:Event){e?.preventDefault();this.notifsOpen=false;if(!n.read)this.api.patch(`/api/v1/notifications/${n.id}/read`).subscribe({next:()=>this.refresh(),error:()=>{}});this.router.navigateByUrl(n.link||'/dashboard')}
  readAll(){this.api.patch('/api/v1/notifications/read-all').subscribe({next:()=>{this.notifs.forEach(n=>n.read=true);this.unreadNotifs=0},error:()=>{}})}
 }

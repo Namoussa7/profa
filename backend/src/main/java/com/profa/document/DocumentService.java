@@ -78,7 +78,7 @@ public class DocumentService {
         refresh(teacherId);
         String who = names.of(teacherId);
         users.findByRole(Role.ADMIN).forEach(a -> notifications.notify(a.getId(), "DOCUMENT", "Document à vérifier",
-                who + " a envoyé : " + type, "/admin"));
+                who + " a envoyé : " + type, "/admin?onglet=documents"));
         return saved;
     }
 
@@ -108,7 +108,7 @@ public class DocumentService {
         notifications.notify(d.getTeacherId(), "DOCUMENT",
                 "APPROVED".equals(next) ? "Document approuvé" : "REJECTED".equals(next) ? "Document refusé" : "Document en attente",
                 "REJECTED".equals(next) ? "Motif : " + reason + ". Merci d'envoyer un nouveau PDF." : "Votre document " + label(d.getType()) + " a été traité.",
-                "/dashboard");
+                "/dashboard#documents");
         return saved;
     }
 

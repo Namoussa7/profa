@@ -1190,3 +1190,6 @@ pre,code{white-space:pre-wrap;word-break:break-word}
 }
 /* 4. Pas de rebond horizontal ni de double-tap zoom qui décale la page. */
 body{overscroll-behavior-x:none;touch-action:manipulation}
+/* Section reached from a notification */
+.card.block{scroll-margin-top:96px}
+.card.block.notif-target{box-shadow:0 0 0 3px var(--primary),var(--sh-3);transition:box-shadow .3s}

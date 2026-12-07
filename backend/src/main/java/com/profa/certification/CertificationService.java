@@ -63,7 +63,7 @@ public class CertificationService {
     }
 
     private void notifyAdmins(String title, String body) {
-        users.findByRole(Role.ADMIN).forEach(a -> notifications.notify(a.getId(), "CERTIFICATION", title, body, "/admin"));
+        users.findByRole(Role.ADMIN).forEach(a -> notifications.notify(a.getId(), "CERTIFICATION", title, body, "/admin?onglet=certification"));
     }
 
     // ------------------------------------------------------------------ knowledge test
@@ -171,7 +171,7 @@ public class CertificationService {
             });
             refresh(teacherId);
             notifications.notify(teacherId, "CERTIFICATION", "Test réussi",
-                    a.getSubject() + " · " + a.getLevel() + " : " + score + " %. Matière certifiée sur votre profil.", "/dashboard");
+                    a.getSubject() + " · " + a.getLevel() + " : " + score + " %. Matière certifiée sur votre profil.", "/certification");
         }
         return new Result(score, passed, s.getQuizPassScore(), correct, ids.size(), late,
                 passed ? null : retryAt(teacherId, a.getSubject(), a.getLevel(), s));
@@ -250,7 +250,7 @@ public class CertificationService {
         p.setSuspendedReason(reason);
         teachers.save(p);
         notifications.notify(p.getUserId(), "CERTIFICATION", "Profil suspendu",
-                "Votre profil n'est plus visible : " + reason + ". Contactez l'équipe KalanLink.", "/dashboard");
+                "Votre profil n'est plus visible : " + reason + ". Contactez l'équipe KalanLink.", "/certification");
         notifyAdmins("Enseignant suspendu", names.of(p.getUserId()) + " — " + reason);
         return p;
     }
@@ -262,7 +262,7 @@ public class CertificationService {
         p.setSuspended(false);
         p.setSuspendedReason(null);
         teachers.save(p);
-        notifications.notify(p.getUserId(), "CERTIFICATION", "Profil réactivé", "Votre profil est de nouveau visible.", "/dashboard");
+        notifications.notify(p.getUserId(), "CERTIFICATION", "Profil réactivé", "Votre profil est de nouveau visible.", "/certification");
         return p;
     }
 

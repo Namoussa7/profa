@@ -106,7 +106,7 @@ public class BookingController {
         b.setAmount((int) Math.round(rate * minutes / 60.0));
         Booking saved = r.save(b);
         notifications.notify(tid, "BOOKING", "Nouvelle réservation",
-                names.of(me) + " a réservé un cours le " + in.startsAt().toLocalDate(), "/dashboard");
+                names.of(me) + " a réservé un cours le " + in.startsAt().toLocalDate(), "/dashboard#cours");
         return saved;
     }
 
@@ -132,7 +132,7 @@ public class BookingController {
             case "CANCELLED" -> "annulée";
             default -> next.toLowerCase(Locale.ROOT);
         };
-        notifications.notify(other, "BOOKING", "Réservation " + label.split(" ")[0], "Votre réservation a été " + label, "/dashboard");
+        notifications.notify(other, "BOOKING", "Réservation " + label.split(" ")[0], "Votre réservation a été " + label, "/dashboard#cours");
         return saved;
     }
 }

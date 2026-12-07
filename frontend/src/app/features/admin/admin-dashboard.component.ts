@@ -1,7 +1,7 @@
 import {Component,inject,OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute,RouterLink} from '@angular/router';
 import {ApiService,Page,errorMessage} from '../../core/api.service';
 import {AuthService} from '../../core/auth/auth.service';
 import {IconComponent} from '../../core/icon.component';
@@ -489,7 +489,9 @@ export class AdminDashboardComponent implements OnInit{
  target:any=null;form:any={};created=false;link='';copied=false;resetEmailed=false;confirmText='';reason='';teacherDocs:any[]=[];
  private debounce:any;
 
- ngOnInit(){this.loadStats()}
+ private route=inject(ActivatedRoute);
+ /** /admin?onglet=documents (from a notification) opens that tab directly. */
+ ngOnInit(){this.loadStats();this.route.queryParamMap.subscribe(p=>{const t=p.get('onglet') as Tab;if(t&&this.tabs.some(x=>x.id===t)&&t!==this.tab)this.go(t)})}
  state():TabState{return this.states[this.tab]||(this.states[this.tab]={items:[],page:0,totalPages:0,total:0,loading:false})}
  go(t:Tab){this.tab=t;this.error='';if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
  reload(){this.load(0)}

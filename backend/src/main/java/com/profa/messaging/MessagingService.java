@@ -44,7 +44,7 @@ public class MessagingService {
         conversations.save(c);
         broker.convertAndSend("/topic/conversation/" + c.getId(), saved);
         notifications.notify(c.other(sender), "MESSAGE", "Nouveau message de " + names.of(sender),
-                saved.getBody().length() > 80 ? saved.getBody().substring(0, 80) + "…" : saved.getBody(), "/messages");
+                saved.getBody().length() > 80 ? saved.getBody().substring(0, 80) + "…" : saved.getBody(), "/messages/" + c.getId());
         return saved;
     }
 }

@@ -132,7 +132,7 @@ public class JobController {
         x.setCoverLetter(in == null ? null : ContactFilter.clean(in.getCoverLetter()));
         Application saved = apps.save(x);
         notifications.notify(j.getSchoolId(), "APPLICATION", "Nouvelle candidature",
-                names.of(me) + " a postulé à « " + j.getTitle() + " »", "/dashboard");
+                names.of(me) + " a postulé à « " + j.getTitle() + " »", "/dashboard#offres");
         return saved;
     }
 
@@ -170,7 +170,7 @@ public class JobController {
         x.setStatus(next);
         Application saved = apps.save(x);
         notifications.notify(x.getTeacherId(), "APPLICATION", "Candidature mise à jour",
-                "Votre candidature à « " + j.getTitle() + " » est maintenant : " + next, "/dashboard");
+                "Votre candidature à « " + j.getTitle() + " » est maintenant : " + next, "/dashboard#candidatures");
         return saved;
     }
 }

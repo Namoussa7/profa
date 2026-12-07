@@ -123,7 +123,7 @@ public class ReviewController {
         x.setTeacherRepliedAt(Instant.now());
         r.save(x);
         notifications.notify(x.getAuthorId(), "REVIEW", "L’enseignant a répondu à votre avis",
-                names.of(me) + " a répondu à votre avis.", "/dashboard");
+                names.of(me) + " a répondu à votre avis.", "/dashboard#cours");
         return views(List.of(x)).get(0);
     }
 }

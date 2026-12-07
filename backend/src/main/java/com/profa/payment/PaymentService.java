@@ -41,9 +41,9 @@ public class PaymentService {
                 b.setPaymentStatus("PAID");
                 if ("PENDING_PAYMENT".equals(b.getStatus())) b.setStatus("CONFIRMED");
                 notifications.notify(b.getTeacherId(), "PAYMENT", "Paiement reçu",
-                        "Le cours réservé a été payé et confirmé.", "/dashboard");
+                        "Le cours réservé a été payé et confirmé.", "/dashboard#cours");
                 notifications.notify(b.getParentId(), "PAYMENT", "Paiement confirmé",
-                        "Votre paiement a été reçu. Bon cours !", "/dashboard");
+                        "Votre paiement a été reçu. Bon cours !", "/dashboard#cours");
             } else if ("REFUNDED".equals(status)) {
                 b.setPaymentStatus("REFUNDED");
             }

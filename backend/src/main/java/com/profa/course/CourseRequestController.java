@@ -68,7 +68,7 @@ public class CourseRequestController {
         x.setNotes(ContactFilter.clean(in.getNotes()));
         CourseRequest saved = r.save(x);
         notifications.notify(in.getTeacherId(), "COURSE_REQUEST", "Nouvelle demande de cours",
-                names.of(me) + " souhaite un cours de " + saved.getSubject(), "/dashboard");
+                names.of(me) + " souhaite un cours de " + saved.getSubject(), "/dashboard#demandes");
         return saved;
     }
 
@@ -98,7 +98,7 @@ public class CourseRequestController {
             notifications.notify(x.getParentId(), "COURSE_REQUEST",
                     "ACCEPTED".equals(next) ? "Demande acceptée" : "Demande refusée",
                     names.of(me) + ("ACCEPTED".equals(next) ? " a accepté votre demande. Réservez un créneau !" : " n'est pas disponible."),
-                    "/dashboard");
+                    "/dashboard#demandes");
         }
         return saved;
     }

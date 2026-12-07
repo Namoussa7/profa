@@ -1,10 +1,10 @@
 import {IconComponent} from '../core/icon.component';
 import {RingComponent} from '../core/ring.component';
 import {CountUpDirective} from '../core/count-up.directive';
-import {Component,inject,OnInit} from '@angular/core';
+import {Component,inject,OnInit,OnDestroy} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {Router,RouterLink} from '@angular/router';
+import {ActivatedRoute,Router,RouterLink} from '@angular/router';
 import {ApiService,errorMessage} from '../core/api.service';
 import {AuthService} from '../core/auth/auth.service';
 import {APP_STATUSES,DOC_TYPES,REQUIRED_DOCS,MODES,PAY_METHODS,STATUS,label,list,statusClass} from '../core/labels';
@@ -110,7 +110,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    }
 
    @if(role==='TEACHER'&&earnings){
-   <article class="card block earnings">
+   <article id="revenus" class="card block earnings">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="wallet" [size]="18"/></span>Mes revenus</h3>
        <small>@if(earnings.monetizationEnabled){<span>Commission KalanLink : <b>{{earnings.commissionRate}} %</b> sur les cours payés en ligne · {{earnings.loyaltyRate}} % au-delà de {{earnings.loyaltyHours}} h de cours ({{earnings.completedHours|number:'1.0-1'}} h actuellement)</span>}@else{<span>Phase de lancement : <b>aucune commission</b> sur vos cours.</span>}</small></div>
        <a class="text-link" routerLink="/tarifs">Voir les tarifs</a></div>
@@ -124,7 +124,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    }
 
    @if(role==='SCHOOL'&&billing){
-   <article class="card block plan-card" [class.paid]="billing.plan.paid">
+   <article id="formule" class="card block plan-card" [class.paid]="billing.plan.paid">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="star" [size]="18"/></span>Votre formule : {{planLabel(billing.plan.code)}}</h3>
        <small>@if(billing.plan.paid){<span>Active jusqu’au <b>{{billing.plan.endsAt|date:'d MMM y'}}</b>@if(billing.plan.featured){<span> · vos offres sont « À la une »</span>}</span>}
          @else if(billing.plan.code==='LAUNCH'){<span>Phase de lancement : toutes les fonctionnalités sont <b>gratuites</b>.</span>}
@@ -146,7 +146,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
    <!-- PARENT & TEACHER : réservations -->
    @if(role==='PARENT'||role==='TEACHER'){
-   <article class="card block">
+   <article id="cours" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="calendar" [size]="18"/></span>Mes cours</h3><small>Réservations à venir et passées</small></div>@if(role==='PARENT'){<a class="btn small" routerLink="/enseignants">+ Réserver un cours</a>}</div>
      @for(b of bookings;track b.id){
        <div class="row-item">
@@ -192,7 +192,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      } @empty {<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}
    </article>
 
-   <article class="card block">
+   <article id="demandes" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="send" [size]="18"/></span>Demandes de cours</h3><small>{{role==='PARENT'?'Vos demandes envoyées':'Demandes reçues et demandes ouvertes'}}</small></div></div>
      @for(r of requests;track r.id){
        <div class="row-item">
@@ -216,7 +216,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      <a routerLink="/accompagnement"><span class="h-ic"><app-icon name="book" [size]="18"/></span><span><b>Formations et ressources</b><small>Leçons courtes et fiches à imprimer pour vos cours</small></span><app-icon name="arrow" [size]="18"/></a>
    </div>
    <div class="modern-dash-grid">
-     <article class="card block">
+     <article id="documents" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="file" [size]="18"/></span>Tous mes documents</h3><small>Pièces complémentaires (facultatives) : identité, attestations…</small></div></div>
        @for(d of documents;track d.id){
          <div class="row-item compact"><div class="row-main"><strong>{{L(DOC_TYPES,d.type)}}</strong><small>@if(d.hasFile){<span>{{d.fileName}} · {{kb(d.sizeBytes)}}</span>}@else{<span>Ancien lien : à renvoyer en PDF</span>}@if(d.rejectionReason){<span> · Motif : {{d.rejectionReason}}</span>}</small></div><span class="status" [class]="sc(d.status)">{{L(STATUS,d.status)}}</span><div class="row-actions">@if(d.hasFile){<button class="btn small ghost" (click)="viewDoc(d)" aria-label="Voir le PDF"><app-icon name="eye" [size]="16"/></button>}@if(d.status!=='APPROVED'){<button class="btn small ghost" (click)="deleteDoc(d)" aria-label="Supprimer"><app-icon name="trash" [size]="16"/></button>}</div></div>
@@ -226,7 +226,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
          <label class="btn small file-btn">{{uploading[doc.type]?'Envoi…':'Choisir un PDF'}}<input type="file" accept="application/pdf,.pdf" (change)="uploadDoc(doc.type,$event)" hidden></label>
        </div>
      </article>
-     <article class="card block">
+     <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
        @for(a of applications;track a.id){
          <div class="row-item compact"><div class="row-main"><strong>{{a.jobTitle}}</strong><small>Envoyée le {{a.createdAt | date:'d MMM y'}}</small></div><span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span></div>
@@ -236,7 +236,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    }
 
    @if(role==='SCHOOL'){
-   <article class="card block">
+   <article id="offres" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes offres d’emploi</h3><small>Publiez, fermez et suivez vos recrutements</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
      @for(j of jobs;track j.id){
        <div class="row-item">
@@ -260,8 +260,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    }
  </section>`
 })
-export class DashboardComponent implements OnInit{
- auth=inject(AuthService);api=inject(ApiService);router=inject(Router);
+export class DashboardComponent implements OnInit,OnDestroy{
+ auth=inject(AuthService);api=inject(ApiService);router=inject(Router);route=inject(ActivatedRoute);
  STATUS=STATUS;MODES=MODES;PAY_METHODS=PAY_METHODS;DOC_TYPES=DOC_TYPES;APP_STATUSES=APP_STATUSES;L=label;sc=statusClass;
  payKeys=Object.keys(PAY_METHODS);optionalDocKeys=Object.keys(DOC_TYPES).filter(k=>!REQUIRED_DOCS.includes(k));REQUIRED_DOCS=REQUIRED_DOCS;
  role=this.auth.role();
@@ -279,6 +279,19 @@ export class DashboardComponent implements OnInit{
  ngOnInit(){
   if(this.role==='ADMIN'){this.router.navigateByUrl('/admin');return}
   this.load();
+  this.route.fragment.subscribe(f=>this.reveal(f));
+ }
+ ngOnDestroy(){clearInterval(this.revealTimer)}
+ /** Opened from a notification (/dashboard#cours…): sections appear once their data has loaded, so wait for the anchor. */
+ private revealTimer:any;
+ private reveal(id:string|null){
+  clearInterval(this.revealTimer);if(!id)return;
+  let tries=0;
+  this.revealTimer=setInterval(()=>{
+   const el=document.getElementById(id);
+   if(el){clearInterval(this.revealTimer);el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.add('notif-target');setTimeout(()=>el.classList.remove('notif-target'),2400)}
+   else if(++tries>40)clearInterval(this.revealTimer);
+  },100);
  }
  roleLabel(){return ({TEACHER:'ENSEIGNANT',SCHOOL:'ÉCOLE',PARENT:'PARENT / ÉLÈVE',ADMIN:'ADMIN'} as any)[this.role||'']||''}
  intro(){return this.role==='TEACHER'?'vos cours et votre vérification':this.role==='SCHOOL'?'vos offres et vos candidatures':'vos cours et vos paiements'}
