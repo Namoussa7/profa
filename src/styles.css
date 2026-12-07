@@ -1294,3 +1294,6 @@ html,body{overscroll-behavior:none}
 @media(max-width:899px){
  .sec-tabs button,.sec-tabs button:first-child{padding:11px 10px;font-size:14px;gap:6px;min-height:42px}
 }
+
+/* Dashboard: no scroll jump when the pinned header shrinks (stops the shaking) */
+html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}

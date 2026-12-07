@@ -383,7 +383,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
  }
  /** The greeting and tabs stay pinned under the top bar; once the page scrolls they shrink to keep room for the content. */
  compact=false;
- @HostListener('window:scroll') onScroll(){const c=window.scrollY>40;if(c!==this.compact)this.compact=c}
+ @HostListener('window:scroll') onScroll(){const y=window.scrollY,room=document.documentElement.scrollHeight-window.innerHeight;const c=this.compact?y>4:(y>60&&room>220);if(c!==this.compact)this.compact=c}
  @HostListener('window:resize') pinUnderNav(){const h=document.querySelector('header.nav')?.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('--nav-h',Math.round(h)+'px')}
  ngOnDestroy(){clearInterval(this.revealTimer);this.clearPreview()}
  /** Opened from a notification (/dashboard#cours…): sections appear once their data has loaded, so wait for the anchor. */
