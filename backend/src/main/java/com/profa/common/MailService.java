@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.Properties;
@@ -50,8 +49,7 @@ public class MailService {
         return sender != null;
     }
 
-    /** Sent off the request thread so a slow SMTP server never slows the API down. */
-    @Async
+    /** Sent before the response: on Vercel the container is paused once the response is out, so a background send could be lost. */
     public void send(String to, String subject, String text) {
         if (sender == null) return;
         try {
