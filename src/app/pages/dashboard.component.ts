@@ -214,7 +214,38 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
      <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
        @for(a of applications;track a.id){
-         <div class="row-item compact"><div class="row-main"><strong>{{a.jobTitle}}</strong><small>Envoyée le {{a.createdAt | date:'d MMM y'}}</small></div><span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span></div>
+         <div class="row-item compact app-row">
+           <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}</small></div>
+           <span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span>
+           @if(a.status==='HIRED'){
+             <div class="app-card hired">
+               <strong class="card-title"><app-icon name="check" [size]="18"/>Félicitations ! {{a.schoolName||'L’école'}} vous a recruté(e) pour « {{a.jobTitle}} ».</strong>
+               @if(a.startDate){<p>Prise de poste prévue le <b>{{a.startDate | date:'EEEE d MMMM y'}}</b>.</p>}
+               <p class="muted small">Prochaine étape : préparez avec l’école vos documents, votre emploi du temps et vos conditions. Gardez ces échanges sur KalanLink : ils sont tracés et vous protègent en cas de désaccord.</p>
+               @if(a.schoolUserId){<button type="button" class="btn small" (click)="message(a.schoolUserId)"><app-icon name="message" [size]="16"/>Écrire à l’école</button>}
+             </div>
+           } @else if(a.status==='INTERVIEW'&&a.interviewAt){
+             <div class="app-card">
+               <strong class="card-title"><app-icon name="calendar" [size]="18"/>Entretien le {{a.interviewAt | date:"EEEE d MMMM y 'à' HH'h'mm"}}</strong>
+               <p><app-icon name="pin" [size]="14"/> {{a.interviewPlace}}</p>
+               @if(a.interviewNote){<p class="muted small">À savoir : {{a.interviewNote}}</p>}
+               @if(a.interviewResponse==='ACCEPTED'){<p class="ok-text small">✓ Vous avez confirmé votre présence.</p>}
+               @if(a.interviewResponse==='RESCHEDULE'){<p class="muted small">Vous avez proposé un autre créneau : « {{a.interviewResponseNote}} ». L’école va vous proposer un nouvel horaire.</p>}
+               @if(answerFor===a.id){
+                 <form class="inline-form" (ngSubmit)="answerInterview(a,'RESCHEDULE')">
+                   <textarea name="avail" rows="2" [(ngModel)]="answerNote" placeholder="Vos disponibilités (ex. mardi après 15 h, jeudi matin)" required></textarea>
+                   <div class="save-row"><button type="button" class="text-link" (click)="answerFor=null">Annuler</button><button class="btn small">Envoyer</button></div>
+                 </form>
+               } @else {
+                 <div class="row-actions">
+                   @if(a.interviewResponse!=='ACCEPTED'){<button type="button" class="btn small" (click)="answerInterview(a,'ACCEPTED')"><app-icon name="check" [size]="16"/>Je confirme</button>}
+                   <button type="button" class="btn small ghost" (click)="answerFor=a.id;answerNote=''">Proposer un autre créneau</button>
+                   @if(a.schoolUserId){<button type="button" class="btn small ghost" (click)="message(a.schoolUserId)" aria-label="Écrire à l’école"><app-icon name="message" [size]="16"/></button>}
+                 </div>
+               }
+             </div>
+           }
+         </div>
        } @empty {<p class="empty-inline">Aucune candidature.</p>}
      </article>
    }
@@ -231,10 +262,47 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
          @if(openJob===j.id){
            <div class="applicants">
              @for(a of applicants;track a.id){
-               <div class="row-item compact">
+               <div class="row-item compact app-row">
                  <div class="row-main"><strong>{{a.teacherName}}</strong><small>{{a.createdAt | date:'d MMM y'}}</small>@if(a.coverLetter){<small class="note">« {{a.coverLetter}} »</small>}</div>
-                 <select [ngModel]="a.status" (ngModelChange)="applicationStatus(a,$event)" aria-label="Statut de la candidature">@for(s of APP_STATUSES;track s){<option [value]="s">{{L(STATUS,s)}}</option>}</select>
+                 <select #sel [ngModel]="a.status" (ngModelChange)="applicationStatus(a,$event,sel)" aria-label="Statut de la candidature">@for(s of APP_STATUSES;track s){<option [value]="s">{{L(STATUS,s)}}</option>}</select>
                  <div class="row-actions"><button class="btn small" (click)="viewCv(a.teacherId)"><app-icon name="file" [size]="16"/>CV</button>@if(a.teacherProfileId){<a class="btn small ghost" [routerLink]="['/enseignants',a.teacherProfileId]">Profil</a>}<button class="btn small ghost" (click)="message(a.teacherId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button></div>
+                 @if(a.interviewAt&&a.status==='INTERVIEW'&&planFor!==a.id){
+                   <div class="app-card">
+                     <strong class="card-title"><app-icon name="calendar" [size]="18"/>Entretien le {{a.interviewAt | date:"EEEE d MMMM y 'à' HH'h'mm"}}</strong>
+                     <p><app-icon name="pin" [size]="14"/> {{a.interviewPlace}}</p>
+                     <p class="small">@if(a.interviewResponse==='ACCEPTED'){<span class="ok-text">✓ Présence confirmée par l’enseignant</span>}@else if(a.interviewResponse==='RESCHEDULE'){<span>Autre créneau demandé : « {{a.interviewResponseNote}} »</span>}@else{<span class="muted">En attente de confirmation de l’enseignant</span>}</p>
+                     <div class="row-actions"><button type="button" class="btn small ghost" (click)="openPlan(a)">Modifier l’entretien</button><button type="button" class="btn small" (click)="openHire(a)"><app-icon name="check" [size]="16"/>Recruter</button></div>
+                   </div>
+                 }
+                 @if(planFor===a.id){
+                   <form class="app-card plan-form" (ngSubmit)="sendPlan(a)">
+                     <strong>Planifier l’entretien avec {{a.teacherName}}</strong>
+                     <div class="plan-grid">
+                       <label>Date<input type="date" name="pd" [(ngModel)]="plan.date" [min]="today" required></label>
+                       <label>Heure<input type="time" name="pt" [(ngModel)]="plan.time" required></label>
+                     </div>
+                     <fieldset class="who-row"><legend>Lieu</legend>
+                       <label><input type="radio" name="pm" value="SCHOOL" [(ngModel)]="plan.mode">Dans nos locaux</label>
+                       <label><input type="radio" name="pm" value="OTHER" [(ngModel)]="plan.mode">Autre lieu</label>
+                       <label><input type="radio" name="pm" value="ONLINE" [(ngModel)]="plan.mode">En ligne</label>
+                     </fieldset>
+                     @if(plan.mode==='SCHOOL'){<p class="hint">L’adresse de votre fiche école est indiquée à l’enseignant.</p>}
+                     @if(plan.mode==='OTHER'){<input name="pp" [(ngModel)]="plan.place" placeholder="Adresse ou lieu de l’entretien" maxlength="300" required>}
+                     @if(plan.mode==='ONLINE'){<p class="hint">Partagez le lien de l’appel vidéo dans la messagerie KalanLink le jour de l’entretien.</p>}
+                     <textarea name="pn" rows="2" [(ngModel)]="plan.note" placeholder="À apporter, personne à demander… (facultatif)"></textarea>
+                     <p class="hint">Les numéros et e-mails sont masqués : l’enseignant confirme ou propose un autre créneau depuis KalanLink.</p>
+                     <div class="save-row"><button type="button" class="text-link" (click)="planFor=null">Annuler</button><button class="btn small" [disabled]="busy">Envoyer l’invitation</button></div>
+                   </form>
+                 }
+                 @if(hireFor===a.id){
+                   <form class="app-card plan-form" (ngSubmit)="sendHire(a)">
+                     <strong>Recruter {{a.teacherName}}</strong>
+                     <label>Date de prise de poste (facultatif)<input type="date" name="sd" [(ngModel)]="startDate" [min]="today"></label>
+                     <p class="hint">L’enseignant reçoit un message de félicitations et vous poursuivez les échanges dans la messagerie KalanLink.</p>
+                     <div class="save-row"><button type="button" class="text-link" (click)="hireFor=null">Annuler</button><button class="btn small" [disabled]="busy">Confirmer le recrutement</button></div>
+                   </form>
+                 }
+                 @if(a.status==='HIRED'){<div class="app-card hired"><strong class="card-title"><app-icon name="check" [size]="18"/>Recruté(e)@if(a.startDate){ · prise de poste le {{a.startDate | date:'d MMM y'}}}</strong></div>}
                </div>
              } @empty {<p class="empty-inline">Pas encore de candidature.</p>}
            </div>
@@ -310,7 +378,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
 
  ngOnInit(){
   if(this.role==='ADMIN'){this.router.navigateByUrl('/admin');return}
-  this.load();setTimeout(()=>this.pinUnderNav());
+  this.load();setTimeout(()=>this.pinUnderNav());setTimeout(()=>this.revealTab(),800);
   this.route.fragment.subscribe(f=>this.reveal(f));
  }
  /** The greeting and tabs stay pinned under the top bar; once the page scrolls they shrink to keep room for the content. */
@@ -496,7 +564,9 @@ export class DashboardComponent implements OnInit,OnDestroy{
   return list[0]?.id;
  }
  show(id:string){return this.current()===id}
- pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id)}
+ pick(id:string){this.sec=id;sessionStorage.setItem('kl_dash_sec',id);this.revealTab()}
+ /** Keeps the selected tab visible when the bar scrolls sideways (phones). */
+ revealTab(){setTimeout(()=>document.querySelector('.sec-tabs button.active')?.scrollIntoView({inline:'center',block:'nearest'}))}
 
  // ---- Teacher file: pick a document, see its content next to the list
  wide=typeof window!=='undefined'&&window.matchMedia('(min-width: 900px)').matches;
@@ -551,5 +621,38 @@ export class DashboardComponent implements OnInit,OnDestroy{
   this.openJob=j.id;this.applicants=[];
   this.api.get<any[]>(`/api/v1/jobs/${j.id}/applications`).subscribe({next:x=>this.applicants=x,error:e=>this.ko(e)});
  }
- applicationStatus(a:any,status:string){this.api.patch(`/api/v1/jobs/applications/${a.id}`,{},{status}).subscribe({next:()=>{a.status=status;this.ok('Candidature mise à jour, le candidat est notifié.')},error:e=>this.ko(e)})}
+ /** Interview and hiring need details (date, time, place / start date), so they open a form instead of saving at once. */
+ applicationStatus(a:any,status:string,sel?:HTMLSelectElement){
+  if(status==='INTERVIEW'||status==='HIRED'){if(sel)sel.value=a.status;if(status==='INTERVIEW')this.openPlan(a);else this.openHire(a);return}
+  this.api.patch(`/api/v1/jobs/applications/${a.id}`,{},{status}).subscribe({next:(x:any)=>{Object.assign(a,x);this.ok('Candidature mise à jour, le candidat est notifié.')},error:e=>{if(sel)sel.value=a.status;this.ko(e)}});
+ }
+ today=new Date().toISOString().slice(0,10);
+ planFor:string|null=null;plan:any={};hireFor:string|null=null;startDate='';
+ answerFor:string|null=null;answerNote='';busy=false;
+ openPlan(a:any){
+  const d=a.interviewAt?new Date(a.interviewAt):null;const p=(n:number)=>String(n).padStart(2,'0');
+  this.hireFor=null;this.planFor=a.id;
+  this.plan={date:d?`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`:'',time:d?`${p(d.getHours())}:${p(d.getMinutes())}`:'10:00',mode:a.interviewMode||'SCHOOL',place:a.interviewMode==='OTHER'?a.interviewPlace:'',note:a.interviewNote||''};
+ }
+ openHire(a:any){this.planFor=null;this.hireFor=a.id;this.startDate=a.startDate||''}
+ sendPlan(a:any){
+  if(!this.plan.date||!this.plan.time){this.error='Choisissez la date et l’heure de l’entretien.';return}
+  const at=new Date(`${this.plan.date}T${this.plan.time}`);
+  this.busy=true;
+  this.api.put<any>(`/api/v1/jobs/applications/${a.id}/interview`,{at:at.toISOString(),mode:this.plan.mode,place:this.plan.place,note:this.plan.note}).subscribe({
+   next:x=>{this.busy=false;Object.assign(a,x);this.planFor=null;this.ok('Invitation envoyée : l’enseignant est prévenu et peut confirmer depuis KalanLink.')},
+   error:e=>{this.busy=false;this.ko(e)}});
+ }
+ sendHire(a:any){
+  this.busy=true;
+  this.api.patch<any>(`/api/v1/jobs/applications/${a.id}`,{},{status:'HIRED',startDate:this.startDate||undefined}).subscribe({
+   next:x=>{this.busy=false;Object.assign(a,x);this.hireFor=null;this.ok('Recrutement enregistré : un message de félicitations a été envoyé à l’enseignant.')},
+   error:e=>{this.busy=false;this.ko(e)}});
+ }
+ answerInterview(a:any,response:string){
+  if(response==='RESCHEDULE'&&!this.answerNote.trim())return;
+  this.api.post<any>(`/api/v1/jobs/applications/${a.id}/interview/answer`,{response,note:response==='RESCHEDULE'?this.answerNote:null}).subscribe({
+   next:x=>{Object.assign(a,x);this.answerFor=null;this.ok(response==='ACCEPTED'?'Présence confirmée : l’école est prévenue.':'Vos disponibilités ont été envoyées à l’école.')},
+   error:e=>this.ko(e)});
+ }
 }

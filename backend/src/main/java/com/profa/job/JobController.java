@@ -2,6 +2,7 @@ package com.profa.job;
 import com.profa.common.ContactFilter;
 
 import com.profa.billing.BillingService;
+import com.profa.messaging.MessagingService;
 import com.profa.notification.NotificationService;
 import com.profa.school.SchoolProfile;
 import com.profa.school.SchoolRepository;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.*;
 import java.util.*;
 
 @RestController
@@ -30,10 +32,11 @@ public class JobController {
     final NotificationService notifications;
     final UserNames names;
     final BillingService billing;
+    final MessagingService messaging;
 
     public JobController(JobRepository j, ApplicationRepository a, SchoolRepository s, TeacherRepository t,
-                         NotificationService n, UserNames names, BillingService billing) {
-        jobs = j; apps = a; schools = s; teachers = t; notifications = n; this.names = names; this.billing = billing;
+                         NotificationService n, UserNames names, BillingService billing, MessagingService messaging) {
+        jobs = j; apps = a; schools = s; teachers = t; notifications = n; this.names = names; this.billing = billing; this.messaging = messaging;
     }
 
     private JobOffer withSchool(JobOffer j) {
@@ -140,7 +143,7 @@ public class JobController {
     @PreAuthorize("hasRole('TEACHER')")
     public List<Application> myApplications(Authentication a) {
         List<Application> list = apps.findByTeacherId(CurrentUser.id(a));
-        list.forEach(x -> x.setJobTitle(jobs.findById(x.getJobId()).map(JobOffer::getTitle).orElse("Offre supprimée")));
+        list.forEach(x -> jobs.findById(x.getJobId()).ifPresentOrElse(j -> withNames(x, j), () -> x.setJobTitle("Offre supprimée")));
         return list;
     }
 
@@ -161,16 +164,149 @@ public class JobController {
 
     @PatchMapping("/applications/{id}")
     @PreAuthorize("hasAnyRole('SCHOOL','ADMIN')")
-    public Application update(Authentication a, @PathVariable UUID id, @RequestParam String status) {
+    public Application update(Authentication a, @PathVariable UUID id, @RequestParam String status,
+                              @RequestParam(required = false) String startDate) {
         Application x = apps.findById(id).orElseThrow(() -> CurrentUser.notFound("Candidature"));
-        JobOffer j = jobs.findById(x.getJobId()).orElseThrow(() -> CurrentUser.notFound("Offre"));
-        if (!CurrentUser.isAdmin(a) && !CurrentUser.id(a).equals(j.getSchoolId())) throw CurrentUser.forbidden();
+        JobOffer j = ownedJob(a, x);
         String next = status.toUpperCase(Locale.ROOT);
         if (!APPLICATION_STATUSES.contains(next)) throw CurrentUser.badRequest("Statut invalide");
+        if ("INTERVIEW".equals(next) && x.getInterviewAt() == null)
+            throw CurrentUser.badRequest("Pour un entretien, indiquez la date, l'heure et le lieu");
         x.setStatus(next);
+        if ("HIRED".equals(next)) {
+            x.setHiredAt(Instant.now());
+            if (startDate != null && !startDate.isBlank()) {
+                try { x.setStartDate(LocalDate.parse(startDate)); }
+                catch (Exception e) { throw CurrentUser.badRequest("Date de prise de poste invalide"); }
+            }
+        }
         Application saved = apps.save(x);
-        notifications.notify(x.getTeacherId(), "APPLICATION", "Candidature mise à jour",
-                "Votre candidature à « " + j.getTitle() + " » est maintenant : " + next, "/dashboard#candidatures");
-        return saved;
+        String school = schoolName(j);
+        if ("HIRED".equals(next)) {
+            String start = saved.getStartDate() == null ? "" : " Prise de poste prévue le " + day(saved.getStartDate()) + ".";
+            notifications.notify(x.getTeacherId(), "APPLICATION", "Félicitations, vous êtes recruté(e) !",
+                    school + " vous a retenu(e) pour « " + j.getTitle() + " »." + start, "/dashboard#candidatures");
+            messaging.post(j.getSchoolId(), x.getTeacherId(),
+                    "Félicitations ! " + school + " a le plaisir de vous annoncer que votre candidature au poste « " + j.getTitle()
+                            + " » est retenue." + start
+                            + "\n\nPour la suite (documents, emploi du temps, conditions), échangeons ici sur KalanLink : "
+                            + "les échanges restent tracés et protégés pour vous comme pour nous.");
+        } else if ("REJECTED".equals(next)) {
+            notifications.notify(x.getTeacherId(), "APPLICATION", "Candidature non retenue",
+                    "Votre candidature à « " + j.getTitle() + " » n'a pas été retenue. D'autres offres vous attendent.", "/emplois");
+        } else {
+            notifications.notify(x.getTeacherId(), "APPLICATION", "Candidature mise à jour",
+                    "Votre candidature à « " + j.getTitle() + " » : " + STATUS_LABELS.getOrDefault(next, next) + ".", "/dashboard#candidatures");
+        }
+        return withNames(saved, j);
     }
+
+    /** Body of an interview invitation. at = ISO date-time (e.g. 2026-12-14T10:00:00Z). */
+    public record InterviewRequest(String at, String mode, String place, String note) {}
+
+    /** School plans (or moves) the interview: date, time and place are given together, then the teacher answers. */
+    @PutMapping("/applications/{id}/interview")
+    @PreAuthorize("hasAnyRole('SCHOOL','ADMIN')")
+    public Application interview(Authentication a, @PathVariable UUID id, @RequestBody InterviewRequest in) {
+        Application x = apps.findById(id).orElseThrow(() -> CurrentUser.notFound("Candidature"));
+        JobOffer j = ownedJob(a, x);
+        if (in == null || in.at() == null || in.at().isBlank()) throw CurrentUser.badRequest("Choisissez la date et l'heure de l'entretien");
+        Instant at;
+        try { at = Instant.parse(in.at()); }
+        catch (Exception e) { throw CurrentUser.badRequest("Date ou heure invalide"); }
+        if (at.isBefore(Instant.now())) throw CurrentUser.badRequest("L'entretien doit être dans le futur");
+        String mode = in.mode() == null ? "SCHOOL" : in.mode().toUpperCase(Locale.ROOT);
+        if (!Set.of("SCHOOL", "OTHER", "ONLINE").contains(mode)) throw CurrentUser.badRequest("Lieu invalide");
+        String place = switch (mode) {
+            case "SCHOOL" -> schools.findByUserId(j.getSchoolId())
+                    .map(s -> String.join(", ", java.util.stream.Stream.of(s.getName(), s.getAddress(), s.getDistrict(), s.getCity())
+                            .filter(v -> v != null && !v.isBlank()).toList()))
+                    .filter(v -> !v.isBlank()).orElse("Dans les locaux de l'école");
+            case "ONLINE" -> "En ligne : le lien de l'appel vidéo sera partagé dans la messagerie KalanLink";
+            default -> {
+                if (in.place() == null || in.place().isBlank()) throw CurrentUser.badRequest("Indiquez le lieu de l'entretien");
+                yield in.place().trim();
+            }
+        };
+        if (place.length() > 480) place = place.substring(0, 480);
+        boolean moved = x.getInterviewAt() != null;
+        x.setInterviewAt(at);
+        x.setInterviewMode(mode);
+        x.setInterviewPlace(ContactFilter.clean(place));
+        x.setInterviewNote(in.note() == null || in.note().isBlank() ? null : ContactFilter.clean(in.note().trim()));
+        x.setInterviewResponse("PENDING");
+        x.setInterviewResponseNote(null);
+        x.setStatus("INTERVIEW");
+        Application saved = apps.save(x);
+        String school = schoolName(j);
+        notifications.notify(x.getTeacherId(), "APPLICATION", moved ? "Entretien déplacé" : "Invitation à un entretien",
+                school + " · " + when(at) + " · " + saved.getInterviewPlace(), "/dashboard#candidatures");
+        messaging.post(j.getSchoolId(), x.getTeacherId(),
+                (moved ? "Nouvel horaire pour votre entretien" : "Invitation à un entretien")
+                        + " pour le poste « " + j.getTitle() + " ».\n\nQuand : " + when(at) + "\nOù : " + saved.getInterviewPlace()
+                        + (saved.getInterviewNote() == null ? "" : "\nÀ savoir : " + saved.getInterviewNote())
+                        + "\n\nMerci de confirmer ou de proposer un autre créneau depuis votre espace KalanLink (onglet Candidatures).");
+        return withNames(saved, j);
+    }
+
+    public record InterviewAnswer(String response, String note) {}
+
+    /** Teacher confirms the interview or asks for another slot; the school is told on KalanLink. */
+    @PostMapping("/applications/{id}/interview/answer")
+    @PreAuthorize("hasRole('TEACHER')")
+    public Application answer(Authentication a, @PathVariable UUID id, @RequestBody InterviewAnswer in) {
+        UUID me = CurrentUser.id(a);
+        Application x = apps.findById(id).orElseThrow(() -> CurrentUser.notFound("Candidature"));
+        if (!me.equals(x.getTeacherId())) throw CurrentUser.forbidden();
+        if (!"INTERVIEW".equals(x.getStatus()) || x.getInterviewAt() == null) throw CurrentUser.badRequest("Aucun entretien à confirmer");
+        String r = in == null || in.response() == null ? "" : in.response().toUpperCase(Locale.ROOT);
+        if (!Set.of("ACCEPTED", "RESCHEDULE").contains(r)) throw CurrentUser.badRequest("Réponse invalide");
+        String note = in.note() == null || in.note().isBlank() ? null : ContactFilter.clean(in.note().trim());
+        if ("RESCHEDULE".equals(r) && note == null) throw CurrentUser.badRequest("Indiquez vos disponibilités");
+        x.setInterviewResponse(r);
+        x.setInterviewResponseNote(note);
+        Application saved = apps.save(x);
+        JobOffer j = jobs.findById(x.getJobId()).orElseThrow(() -> CurrentUser.notFound("Offre"));
+        String who = names.of(me);
+        boolean ok = "ACCEPTED".equals(r);
+        notifications.notify(j.getSchoolId(), "APPLICATION", ok ? "Entretien confirmé" : "Autre créneau demandé",
+                who + (ok ? " sera présent(e) le " + when(x.getInterviewAt()) : " propose : " + note), "/dashboard#offres");
+        messaging.post(me, j.getSchoolId(), ok
+                ? "Je confirme ma présence à l'entretien du " + when(x.getInterviewAt()) + " (" + x.getInterviewPlace() + ")."
+                        + (note == null ? "" : "\n" + note)
+                : "Je ne suis pas disponible le " + when(x.getInterviewAt()) + ". Mes disponibilités : " + note);
+        return withNames(saved, j);
+    }
+
+    private JobOffer ownedJob(Authentication a, Application x) {
+        JobOffer j = jobs.findById(x.getJobId()).orElseThrow(() -> CurrentUser.notFound("Offre"));
+        if (!CurrentUser.isAdmin(a) && !CurrentUser.id(a).equals(j.getSchoolId())) throw CurrentUser.forbidden();
+        return j;
+    }
+
+    private String schoolName(JobOffer j) {
+        return schools.findByUserId(j.getSchoolId()).map(SchoolProfile::getName)
+                .filter(n -> !n.isBlank()).orElse(names.of(j.getSchoolId()));
+    }
+
+    private Application withNames(Application x, JobOffer j) {
+        x.setJobTitle(j.getTitle());
+        x.setSchoolName(schoolName(j));
+        x.setSchoolUserId(j.getSchoolId());
+        x.setTeacherName(names.of(x.getTeacherId()));
+        return x;
+    }
+
+    static final Map<String, String> STATUS_LABELS = Map.of("NEW", "nouvelle", "REVIEWING", "en étude",
+            "SHORTLISTED", "présélectionnée", "INTERVIEW", "entretien", "HIRED", "recrutée", "REJECTED", "non retenue");
+
+    /** Mali time, spelled out: digits like 14.12.2026 would be taken for a phone number by the contact filter. */
+    private static final java.time.format.DateTimeFormatter WHEN =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' H 'h' mm", Locale.FRENCH);
+    private static final java.time.format.DateTimeFormatter DAY =
+            java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
+    static final ZoneId MALI = ZoneId.of("Africa/Bamako");
+
+    static String when(Instant at) { return at.atZone(MALI).format(WHEN); }
+    static String day(LocalDate d) { return d.format(DAY); }
 }

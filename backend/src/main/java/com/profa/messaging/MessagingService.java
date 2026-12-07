@@ -30,8 +30,26 @@ public class MessagingService {
         return c;
     }
 
+    /** Writes in the conversation between two users (created if needed), e.g. recruitment follow-up messages. */
+    public Message post(UUID sender, UUID recipient, String body) {
+        Conversation c = conversations.findByUserAOrUserBOrderByUpdatedAtDesc(sender, sender).stream()
+                .filter(x -> x.hasParticipant(recipient)).findFirst()
+                .orElseGet(() -> {
+                    Conversation x = new Conversation();
+                    x.setUserA(sender);
+                    x.setUserB(recipient);
+                    return conversations.save(x);
+                });
+        return send(sender, c.getId(), body, false);
+    }
+
     /** Persists the message, then pushes it to WebSocket subscribers of the conversation. */
     public Message send(UUID sender, UUID conversationId, String body) {
+        return send(sender, conversationId, body, true);
+    }
+
+    /** notify=false when the caller already sends a more specific notification. */
+    public Message send(UUID sender, UUID conversationId, String body, boolean notify) {
         if (body == null || body.isBlank()) throw CurrentUser.badRequest("Message vide");
         if (body.length() > 5000) throw CurrentUser.badRequest("Message trop long (5000 caractères max)");
         Conversation c = participantConversation(conversationId, sender);
@@ -43,7 +61,7 @@ public class MessagingService {
         c.setUpdatedAt(Instant.now());
         conversations.save(c);
         broker.convertAndSend("/topic/conversation/" + c.getId(), saved);
-        notifications.notify(c.other(sender), "MESSAGE", "Nouveau message de " + names.of(sender),
+        if (notify) notifications.notify(c.other(sender), "MESSAGE", "Nouveau message de " + names.of(sender),
                 saved.getBody().length() > 80 ? saved.getBody().substring(0, 80) + "…" : saved.getBody(), "/messages/" + c.getId());
         return saved;
     }
