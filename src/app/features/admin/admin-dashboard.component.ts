@@ -29,6 +29,14 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    }
   </nav>
   <section class="admin-page">
+   <div class="admin-picker">
+    <label for="admin-section" class="sr-only">Section d’administration</label>
+    <div class="admin-picker-box"><app-icon [name]="tabIcon()" [size]="18"/>
+     <select id="admin-section" [ngModel]="tab" (ngModelChange)="pickSection($event)">
+      @for(g of groups;track g.label){<optgroup [label]="g.label">@for(t of g.tabs;track t.id){<option [value]="t.id">{{t.label}}@if(t.id==='documents'&&stats?.pendingDocuments){ ({{stats.pendingDocuments}} à vérifier)}</option>}</optgroup>}
+     </select>
+    </div>
+   </div>
    <div class="admin-top">
     <div><h1>{{tabLabel()}}</h1><p>{{tabHint()}}</p></div>
     <div class="dash-actions"><button type="button" class="btn" (click)="openCreate()"><app-icon name="user" [size]="16"/>Créer un compte</button></div>
@@ -482,6 +490,9 @@ export class AdminDashboardComponent implements OnInit{
   ['Régler la commission, les tarifs et la certification','non','non','non','oui'],
   ['Consulter le journal d’audit','non','non','non','oui']];
  tabLabel(){for(const g of this.groups)for(const t of g.tabs)if(t.id===this.tab)return t.label;return 'Administration'}
+ tabIcon(){for(const g of this.groups)for(const t of g.tabs)if(t.id===this.tab)return t.icon;return 'grid'}
+ /** Mobile section picker: open the section and bring the page back to its top. */
+ pickSection(t:Tab){this.go(t);window.scrollTo({top:0})}
  tabHint(){return this.hints[this.tab]||''}
  quickReasons=['Document illisible','Ce n’est pas un CV','Diplôme non reconnu','Nom différent du compte'];
  tab:Tab='overview';stats:any=null;pendingDocs:any[]=[];

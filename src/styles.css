@@ -1333,3 +1333,37 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
 .date-filter .df-clear{font-size:13px}
 .list-tools{display:flex;justify-content:flex-end;margin:0 0 10px}
 @media (max-width:640px){.date-filter,.date-filter select{width:100%}.date-filter .df-day{flex:1 1 40%}.date-filter .df-day input{flex:1}}
+/* Admin on phones and small tablets: section picker instead of the side menu */
+.admin-picker{display:none}
+@media (max-width:900px){
+ .admin-shell>.side-nav{display:none}
+ .admin-picker{display:block;position:sticky;top:56px;z-index:20;background:var(--bg);padding:8px 0 10px;margin:-8px 0 10px;border-bottom:1px solid var(--line)}
+ .admin-picker-box{position:relative;display:flex;align-items:center}
+ .admin-picker-box app-icon{position:absolute;left:14px;color:var(--primary);pointer-events:none;display:flex}
+ .admin-picker select{width:100%;min-height:46px;padding:11px 40px 11px 44px;font:700 16px/1.2 var(--font);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);background-color:var(--surface)}
+ .admin-shell .admin-top{margin-bottom:14px;gap:12px}
+ .admin-shell .admin-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+ .admin-shell .admin-top p{font-size:14px}
+ .admin-shell .admin-top .dash-actions{width:100%}
+ .admin-shell .admin-top .dash-actions .btn{width:100%;justify-content:center}
+ .admin-shell .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin-bottom:18px}
+ .admin-shell .admin-stats>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px;padding:12px 14px;align-content:start}
+ .admin-shell .admin-stats .stat-icon{display:none!important}
+ .admin-shell .admin-stats small{font-size:12.5px;color:var(--muted);line-height:1.25}
+ .admin-shell .admin-stats strong{font-size:22px;display:block}
+ .admin-shell .admin-stats>div>span:last-child{display:block!important;font-size:12px;color:var(--muted);line-height:1.3}
+ .admin-shell .ring-card{padding:14px 16px}
+ .admin-shell .admin-table-card>.section-row{flex-direction:column;align-items:stretch;gap:10px}
+ .admin-shell .admin-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .admin-shell .admin-filters>*{min-width:0;width:100%!important}
+ .admin-shell .admin-filters .admin-search{grid-column:1/-1;order:-1;min-width:0}
+ .admin-shell .admin-filters app-date-filter{grid-column:1/-1}
+ .admin-shell .admin-filters>select:only-of-type{grid-column:1/-1}
+ .admin-shell .admin-filters select{font-size:14px;padding-right:30px;text-overflow:ellipsis}
+ .admin-shell .admin-filters .date-filter{width:100%}
+ .admin-shell .admin-filters .df-select{flex:1 1 100%;display:block}
+ .admin-shell .admin-filters .date-filter select{min-width:0;width:100%}
+ .admin-shell .admin-filters select{width:100%}
+ .admin-shell .admin-row .row-actions{flex-wrap:wrap;gap:6px}
+ .admin-shell .admin-row .row-actions .btn{min-height:40px}
+}
