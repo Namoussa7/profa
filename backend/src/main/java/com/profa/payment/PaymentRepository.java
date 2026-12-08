@@ -8,7 +8,7 @@ import java.time.Instant;
 
 import java.util.*;
 
-public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+public interface PaymentRepository extends JpaRepository<Payment, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Payment> {
     Optional<Payment> findByExternalReference(String externalReference);
     List<Payment> findByPayerIdOrderByCreatedAtDesc(UUID payerId);
     long countByStatus(String status);
@@ -29,7 +29,4 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status = 'CONFIRMED' and p.confirmedAt >= :from")
     Long volumeSince(@Param("from") Instant from);
-
-    /** Admin date filter: from inclusive, to exclusive. */
-    org.springframework.data.domain.Page<Payment> findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
 }

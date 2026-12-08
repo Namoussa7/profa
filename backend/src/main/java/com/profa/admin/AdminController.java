@@ -114,6 +114,31 @@ public class AdminController {
         }
     }
 
+    /** List filter: status in the given set (empty = all) and date field within the optional range. */
+    static <T> org.springframework.data.jpa.domain.Specification<T> listSpec(List<String> statuses, String dateField, Range r, boolean localDateTime) {
+        return (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> p = new ArrayList<>();
+            if (!statuses.isEmpty()) p.add(root.get("status").in(statuses));
+            if (r != null) {
+                if (localDateTime) {
+                    p.add(cb.greaterThanOrEqualTo(root.<java.time.LocalDateTime>get(dateField), r.localFrom()));
+                    p.add(cb.lessThan(root.<java.time.LocalDateTime>get(dateField), r.localTo()));
+                } else {
+                    p.add(cb.greaterThanOrEqualTo(root.<Instant>get(dateField), r.from()));
+                    p.add(cb.lessThan(root.<Instant>get(dateField), r.to()));
+                }
+            }
+            return cb.and(p.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+    }
+
+    /** Status filter value: "" or ALL = every status, a group name (e.g. ACTIVE) = its statuses, otherwise that one status. */
+    static List<String> statuses(String v, Map<String, List<String>> groups) {
+        String s = up(v);
+        if (s.isEmpty() || s.equals("ALL")) return List.of();
+        return groups.getOrDefault(s, List.of(s));
+    }
+
     private static String like(String v) {
         return v == null || v.isBlank() ? "" : "%" + v.trim().toLowerCase(Locale.ROOT) + "%";
     }
@@ -367,11 +392,11 @@ public class AdminController {
     }
 
     @GetMapping("/jobs")
-    public PageResponse<JobOffer> allJobs(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+    public PageResponse<JobOffer> allJobs(@RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String from, @RequestParam(required = false) String to,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Range r = range(from, to);
-        Pageable pg = page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<JobOffer> p = r == null ? jobs.findAll(pg) : jobs.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(r.from(), r.to(), pg);
+        org.springframework.data.jpa.domain.Specification<JobOffer> spec = listSpec(statuses(status, Map.of()), "createdAt", range(from, to), false);
+        Page<JobOffer> p = jobs.findAll(spec, page(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         p.getContent().forEach(j -> j.setApplicationsCount(applications.countByJobId(j.getId())));
         return PageResponse.of(p);
     }
@@ -420,11 +445,13 @@ public class AdminController {
     // ---------------------------------------------------------------- bookings & payments
 
     @GetMapping("/bookings")
-    public PageResponse<Booking> allBookings(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+    public PageResponse<Booking> allBookings(@RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String from, @RequestParam(required = false) String to,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
         Range r = range(from, to);
-        Page<Booking> p = r == null ? bookings.findAll(page(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
-                : bookings.findByStartsAtGreaterThanEqualAndStartsAtLessThan(r.localFrom(), r.localTo(), page(page, size, Sort.by(Sort.Direction.DESC, "startsAt")));
+        org.springframework.data.jpa.domain.Specification<Booking> spec =
+                listSpec(statuses(status, Map.of("ACTIVE", List.of("PENDING_PAYMENT", "CONFIRMED"))), "startsAt", r, true);
+        Page<Booking> p = bookings.findAll(spec, page(page, size, Sort.by(Sort.Direction.DESC, r == null ? "createdAt" : "startsAt")));
         Map<UUID, String> n = names.of(p.getContent().stream().flatMap(b -> Stream.of(b.getParentId(), b.getTeacherId())).toList());
         p.getContent().forEach(b -> { b.setParentName(n.getOrDefault(b.getParentId(), "Utilisateur")); b.setTeacherName(n.getOrDefault(b.getTeacherId(), "Utilisateur")); });
         return PageResponse.of(p);
@@ -441,11 +468,11 @@ public class AdminController {
     }
 
     @GetMapping("/payments")
-    public PageResponse<Payment> allPayments(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+    public PageResponse<Payment> allPayments(@RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String from, @RequestParam(required = false) String to,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Range r = range(from, to);
-        Pageable pg = page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return PageResponse.of(r == null ? payments.findAll(pg) : payments.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(r.from(), r.to(), pg));
+        org.springframework.data.jpa.domain.Specification<Payment> spec = listSpec(statuses(status, Map.of()), "createdAt", range(from, to), false);
+        return PageResponse.of(payments.findAll(spec, page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
     }
 
     @PatchMapping("/payments/{id}/status")

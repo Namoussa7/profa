@@ -139,8 +139,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(show('cours')){
    <article id="cours" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="calendar" [size]="18"/></span>Mes cours</h3><small>Réservations à venir et passées</small></div>@if(role==='PARENT'){<a class="btn small" routerLink="/enseignants">+ Réserver un cours</a>}</div>
-     @if(bookings.length){<div class="list-tools"><app-date-filter label="Date du cours" (rangeChange)="setRange('cours',$event)"/></div>}
-     @for(b of byDate(bookings,'cours','startsAt');track b.id){
+     @if(bookings.length){<div class="list-tools"><div class="view-tabs" role="group" aria-label="Afficher">@for(o of VIEWS.cours;track o.v){<button type="button" [attr.aria-pressed]="viewOf('cours')===o.v" (click)="setView('cours',o.v)">{{o.l}}<b>{{countView('cours',o.v)}}</b></button>}</div><app-date-filter label="Date du cours" (rangeChange)="setRange('cours',$event)"/></div>}
+     @for(b of shown('cours');track b.id){
        <div class="row-item">
          <div class="row-main"><strong>{{role==='PARENT'?b.teacherName:b.parentName}}</strong><small>{{b.startsAt | date:'EEE d MMM y, HH:mm'}} – {{b.endsAt | date:'HH:mm'}} · {{L(MODES,b.mode)}}@if(b.address){ · {{b.address}}}</small></div>
          <div class="row-tags"><span class="status" [class]="sc(b.status)">{{L(STATUS,b.status)}}</span><span class="status" [class]="sc(b.paymentStatus)">{{L(STATUS,b.paymentStatus)}}</span><b>{{b.amount||0 | number}} FCFA</b></div>
@@ -181,15 +181,15 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            </form>
          }
        </div>
-     } @empty {@if(bookings.length){<p class="empty-inline">Aucun cours sur cette période.</p>}@else{<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}}
+     } @empty {@if(bookings.length){<p class="empty-inline">{{'Aucun cours'+(viewOf('cours')==='ALL'?'':' dans cette catégorie')+(hasRange('cours')?' sur cette période':'')+'.'}}</p>}@else{<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}}
    </article>
    }
 
    @if(show('demandes')){
    <article id="demandes" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="send" [size]="18"/></span>Demandes de cours</h3><small>{{role==='PARENT'?'Vos demandes envoyées':'Demandes reçues et demandes ouvertes'}}</small></div></div>
-     @if(requests.length){<div class="list-tools"><app-date-filter label="Date de la demande" (rangeChange)="setRange('demandes',$event)"/></div>}
-     @for(r of byDate(requests,'demandes','createdAt');track r.id){
+     @if(requests.length){<div class="list-tools"><div class="view-tabs" role="group" aria-label="Afficher">@for(o of VIEWS.demandes;track o.v){<button type="button" [attr.aria-pressed]="viewOf('demandes')===o.v" (click)="setView('demandes',o.v)">{{o.l}}<b>{{countView('demandes',o.v)}}</b></button>}</div><app-date-filter label="Date de la demande" (rangeChange)="setRange('demandes',$event)"/></div>}
+     @for(r of shown('demandes');track r.id){
        <div class="row-item">
          <div class="row-main"><strong>{{r.subject}}@if(r.level){ · {{r.level}}}</strong><small>{{role==='PARENT'?(r.teacherName||'Demande ouverte'):r.parentName}} · {{r.createdAt | date:'d MMM'}}@if(r.budget){ · budget {{r.budget | number}} FCFA/h}</small>@if(r.notes){<small class="note">« {{r.notes}} »</small>}</div>
          <div class="row-tags"><span class="status" [class]="sc(r.status)">{{L(STATUS,r.status)}}</span></div>
@@ -200,7 +200,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            @if(role==='TEACHER'){<button class="btn small ghost" (click)="message(r.parentId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button>}
          </div>
        </div>
-     } @empty {<p class="empty-inline">{{requests.length?'Aucune demande sur cette période.':'Aucune demande.'}}</p>}
+     } @empty {<p class="empty-inline">{{requests.length?('Aucune demande '+(viewOf('demandes')==='PENDING'?'en attente':'dans cette catégorie')+(hasRange('demandes')?' sur cette période':'')+'.'):'Aucune demande.'}}</p>}
    </article>
    }
    }
@@ -289,8 +289,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
          <div class="ts-won"><dt>Recrutés</dt><dd>{{totalStage('HIRED')}}</dd></div>
        </dl>
      }
-     @if(jobs.length){<div class="list-tools"><app-date-filter label="Date de publication" (rangeChange)="setRange('offres',$event)"/></div>}
-     @for(j of byDate(jobs,'offres','createdAt');track j.id){
+     @if(jobs.length){<div class="list-tools"><div class="view-tabs" role="group" aria-label="Afficher">@for(o of VIEWS.offres;track o.v){<button type="button" [attr.aria-pressed]="viewOf('offres')===o.v" (click)="setView('offres',o.v)">{{o.l}}<b>{{countView('offres',o.v)}}</b></button>}</div><app-date-filter label="Date de publication" (rangeChange)="setRange('offres',$event)"/></div>}
+     @for(j of shown('offres');track j.id){
        <div class="row-item">
          <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small>
            <small class="stage-line">@if(j.applicationsCount){<span class="sl-total">{{j.applicationsCount}} candidature{{j.applicationsCount>1?'s':''}}</span>@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="sl-item" [class]="'sl-item st-'+s">{{STAGE_LABELS[s]}} {{stageOf(j,s)}}</span>}}}@else{<span>Aucune candidature pour l’instant</span>}</small></div>
@@ -352,7 +352,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            </div>
          }
        </div>
-     } @empty {@if(jobs.length){<p class="empty-inline">Aucune offre publiée sur cette période.</p>}@else{<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}}
+     } @empty {@if(jobs.length){<p class="empty-inline">Aucune offre {{viewOf('offres')==='OPEN'?'ouverte':viewOf('offres')==='CLOSED'?'fermée':'publiée'}}{{hasRange('offres')?' sur cette période':''}}.</p>}@else{<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}}
    </article>
    }
 
@@ -684,6 +684,20 @@ export class DashboardComponent implements OnInit,OnDestroy{
  setRange(k:string,r:DateRange){this.ranges={...this.ranges,[k]:r}}
  hasRange(k:string){const r=this.ranges[k];return !!(r&&(r.from||r.to))}
  byDate<T>(list:T[],k:string,field:string):T[]{return this.hasRange(k)?list.filter((x:any)=>inRange(x[field],this.ranges[k])):list}
+ /** Lists open on what is in progress; the other statuses are one click away. */
+ VIEWS:{[k:string]:{v:string;l:string;st:string[]}[]}={
+  cours:[{v:'ACTIVE',l:'En cours',st:['PENDING_PAYMENT','CONFIRMED']},{v:'COMPLETED',l:'Terminés',st:['COMPLETED']},{v:'CANCELLED',l:'Annulés',st:['CANCELLED']},{v:'ALL',l:'Tous',st:[]}],
+  demandes:[{v:'PENDING',l:'En attente',st:['PENDING']},{v:'DONE',l:'Traitées',st:['ACCEPTED','DECLINED','CANCELLED']},{v:'ALL',l:'Toutes',st:[]}],
+  offres:[{v:'OPEN',l:'Ouvertes',st:['OPEN']},{v:'CLOSED',l:'Fermées',st:['CLOSED']},{v:'ALL',l:'Toutes',st:[]}]};
+ private VIEW_SRC:{[k:string]:[string,string]}={cours:['bookings','startsAt'],demandes:['requests','createdAt'],offres:['jobs','createdAt']};
+ views:{[k:string]:string}={};
+ private dated(k:string):any[]{const [src,field]=this.VIEW_SRC[k];return this.byDate((this as any)[src]||[],k,field)}
+ private match(x:any,k:string,v:string){const o=this.VIEWS[k].find(y=>y.v===v);return !o||!o.st.length||o.st.includes(x.status)}
+ /** Chosen view, else "en cours" — or "Tous" when nothing is in progress, so the list is never empty for nothing. */
+ viewOf(k:string):string{const v=this.views[k];if(v)return v;const first=this.VIEWS[k][0].v;return this.countView(k,first)?first:'ALL'}
+ setView(k:string,v:string){this.views={...this.views,[k]:v}}
+ countView(k:string,v:string){return this.dated(k).filter(x=>this.match(x,k,v)).length}
+ shown(k:string):any[]{const v=this.viewOf(k);return this.dated(k).filter(x=>this.match(x,k,v))}
  letterBusy:string|null=null;
  /** Hired / rejected results: the card shows until the teacher files it away or on the visit it was first seen; later visits list it under "terminées". */
  showArchive=false;private freshClosed=new Set<string>();

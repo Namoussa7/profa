@@ -7,7 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.*;
 
-public interface JobRepository extends JpaRepository<JobOffer, UUID> {
+public interface JobRepository extends JpaRepository<JobOffer, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<JobOffer> {
     List<JobOffer> findByStatus(String status);
     List<JobOffer> findByStatusOrderByCreatedAtDesc(String status);
     List<JobOffer> findBySchoolIdOrderByCreatedAtDesc(UUID schoolId);
@@ -25,7 +25,4 @@ public interface JobRepository extends JpaRepository<JobOffer, UUID> {
             """)
     List<JobOffer> searchOpen(@Param("q") String q, @Param("city") String city, @Param("subject") String subject,
                               @Param("contract") String contract, Pageable pageable);
-
-    /** Admin date filter: from inclusive, to exclusive. */
-    org.springframework.data.domain.Page<JobOffer> findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
 }

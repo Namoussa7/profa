@@ -1378,3 +1378,12 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
 .fp-field .date-filter .df-day input{flex:1;width:100%}
 .fp-actions{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
 .fp-actions .text-link:disabled{color:var(--faint);cursor:default}
+
+/* ---- What a list is showing (en cours par défaut) ---- */
+.view-chip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--primary-50);color:var(--primary-700);font-size:12px;font-weight:600;vertical-align:1px}
+.list-tools{justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
+.view-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.view-tabs button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;min-height:32px}
+.view-tabs button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.view-tabs b{font-weight:600;opacity:.75;margin-left:4px}
+.admin-table-card:has(.filter-panel:not([hidden])){overflow:visible}

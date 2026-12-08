@@ -262,20 +262,19 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    @if(tab!=='overview'&&tab!=='billing'&&tab!=='certification'&&tab!=='quality'&&tab!=='rights'){
    <div class="card admin-table-card">
      <div class="section-row">
-       <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)@if(range.from||range.to){<span> sur la période</span>}</small></div>
+       <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)@if(viewLabel()){<span class="view-chip">{{viewLabel()}}</span>}@if(range.from||range.to){<span> sur la période</span>}</small></div>
        <div class="admin-filters">
          @if(tab==='users'||tab==='teachers'){<input class="admin-search" [(ngModel)]="q" (ngModelChange)="typed()" placeholder="Rechercher (nom, e-mail, téléphone)…" aria-label="Rechercher">}
          @if(hasFilters()){
            <div class="filter-wrap">
              <button type="button" class="btn small ghost filter-btn" [class.on]="filtersOpen||activeFilters()>0" (click)="filtersOpen=!filtersOpen" [attr.aria-expanded]="filtersOpen" aria-controls="admin-filter-panel"><app-icon name="filter" [size]="16"/>Filtres@if(activeFilters()){<b class="filter-count" [attr.aria-label]="activeFilters()+' filtre(s) actif(s)'">{{activeFilters()}}</b>}</button>
              <div id="admin-filter-panel" class="filter-panel" [hidden]="!filtersOpen" role="group" aria-label="Filtres de la liste">
+               @if(STATUS_VIEWS[tab]){<label class="fp-field"><span>Afficher</span><select [ngModel]="statusOf(tab)" (ngModelChange)="setStatus(tab,$event)" aria-label="Afficher">@for(o of STATUS_VIEWS[tab];track o.v){<option [value]="o.v">{{o.l}}</option>}</select></label>}
                @if(DATE_LABELS[tab]){<div class="fp-field"><span>{{DATE_LABELS[tab]}}</span>@for(k of [tab+'-'+resetKey];track k){<app-date-filter [label]="DATE_LABELS[tab]" (rangeChange)="setRange($event)"/>}</div>}
                @if(tab==='users'){
                  <label class="fp-field"><span>Rôle</span><select [(ngModel)]="roleFilter" (ngModelChange)="reload()" aria-label="Rôle"><option value="">Tous les rôles</option>@for(r of roleKeys;track r){<option [value]="r">{{ROLES[r]}}</option>}</select></label>
                  <label class="fp-field"><span>Statut du compte</span><select [(ngModel)]="statusFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="">Tous statuts</option><option value="ACTIVE">Actifs</option><option value="BLOCKED">Bloqués</option></select></label>
                }
-               @if(tab==='teachers'){<label class="fp-field"><span>Dossier</span><select [(ngModel)]="teacherFilter" (ngModelChange)="reload()" aria-label="Filtre"><option value="">Tous</option><option value="PENDING">À vérifier</option><option value="VERIFIED">Vérifiés</option><option value="INCOMPLETE">Dossier incomplet</option></select></label>}
-               @if(tab==='documents'){<label class="fp-field"><span>Statut</span><select [(ngModel)]="docFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="PENDING">En attente</option><option value="APPROVED">Approuvés</option><option value="REJECTED">Refusés</option><option value="">Tous</option></select></label>}
                <div class="fp-actions"><button type="button" class="text-link" (click)="resetFilters()" [disabled]="!activeFilters()">Réinitialiser</button><button type="button" class="btn small" (click)="filtersOpen=false">Fermer</button></div>
              </div>
            </div>
@@ -505,7 +504,7 @@ export class AdminDashboardComponent implements OnInit{
  quickReasons=['Document illisible','Ce n’est pas un CV','Diplôme non reconnu','Nom différent du compte'];
  tab:Tab='overview';stats:any=null;pendingDocs:any[]=[];
  states:{[k:string]:TabState}={};
- q='';roleFilter='';statusFilter='';teacherFilter='';docFilter='PENDING';
+ q='';roleFilter='';statusFilter='';teacherFilter='PENDING';docFilter='PENDING';
  flash='';error='';modal:string|null=null;modalError='';busy=false;
  target:any=null;form:any={};created=false;link='';copied=false;resetEmailed=false;confirmText='';reason='';teacherDocs:any[]=[];
  private debounce:any;
@@ -522,13 +521,23 @@ export class AdminDashboardComponent implements OnInit{
  setRange(r:DateRange){this.range=r;this.load(0)}
  /** Filter button: one panel holds every filter of the list; the badge counts the ones changed from their default. */
  filtersOpen=false;resetKey=0;
- hasFilters(){return !!this.DATE_LABELS[this.tab]||['users','teachers','documents'].includes(this.tab)}
+ hasFilters(){return !!this.DATE_LABELS[this.tab]||!!this.STATUS_VIEWS[this.tab]||this.tab==='users'}
+ /** Lists open on what is in progress (first option); the other choices are in the Filtres panel. */
+ STATUS_VIEWS:{[k:string]:{v:string;l:string}[]}={
+  payments:[{v:'PENDING',l:'En attente'},{v:'CONFIRMED',l:'Confirmés'},{v:'FAILED',l:'Échoués'},{v:'REFUNDED',l:'Remboursés'},{v:'ALL',l:'Tous les paiements'}],
+  bookings:[{v:'ACTIVE',l:'En cours (à payer et confirmées)'},{v:'PENDING_PAYMENT',l:'À payer'},{v:'CONFIRMED',l:'Confirmées'},{v:'COMPLETED',l:'Terminées'},{v:'CANCELLED',l:'Annulées'},{v:'ALL',l:'Toutes les réservations'}],
+  jobs:[{v:'OPEN',l:'Ouvertes'},{v:'CLOSED',l:'Fermées'},{v:'ALL',l:'Toutes les offres'}],
+  teachers:[{v:'PENDING',l:'À vérifier'},{v:'INCOMPLETE',l:'Dossier incomplet'},{v:'VERIFIED',l:'Vérifiés'},{v:'',l:'Tous les enseignants'}],
+  documents:[{v:'PENDING',l:'En attente'},{v:'APPROVED',l:'Approuvés'},{v:'REJECTED',l:'Refusés'},{v:'',l:'Tous les documents'}]};
+ views:{[k:string]:string}={};
+ statusOf(t:string):string{if(t==='teachers')return this.teacherFilter;if(t==='documents')return this.docFilter;return this.views[t]??this.STATUS_VIEWS[t]?.[0]?.v??''}
+ setStatus(t:string,v:string){if(t==='teachers')this.teacherFilter=v;else if(t==='documents')this.docFilter=v;else this.views={...this.views,[t]:v};this.load(0)}
+ viewLabel(){const o=this.STATUS_VIEWS[this.tab]?.find(x=>x.v===this.statusOf(this.tab));return o?o.l:''}
  activeFilters(){const t=this.tab;let n=(this.DATE_LABELS[t]&&(this.range.from||this.range.to))?1:0;
   if(t==='users')n+=(this.roleFilter?1:0)+(this.statusFilter?1:0);
-  if(t==='teachers'&&this.teacherFilter)n++;
-  if(t==='documents'&&this.docFilter!=='PENDING')n++;
+  const v=this.STATUS_VIEWS[t];if(v&&this.statusOf(t)!==v[0].v)n++;
   return n}
- resetFilters(){this.range={from:'',to:''};this.roleFilter='';this.statusFilter='';this.teacherFilter='';this.docFilter='PENDING';this.resetKey++;this.load(0)}
+ resetFilters(){this.range={from:'',to:''};this.roleFilter='';this.statusFilter='';this.teacherFilter='PENDING';this.docFilter='PENDING';this.views={};this.resetKey++;this.load(0)}
  @HostListener('document:click',['$event']) closeFilters(e:Event){if(this.filtersOpen&&!(e.target as Element)?.closest?.('.filter-wrap'))this.filtersOpen=false}
  @HostListener('document:keydown.escape') escFilters(){this.filtersOpen=false}
  goPage(p:number){this.load(p);window.scrollTo({top:0,behavior:'smooth'})}
@@ -555,6 +564,7 @@ export class AdminDashboardComponent implements OnInit{
   if(t==='users'){params.q=this.q;params.role=this.roleFilter;params.status=this.statusFilter}
   if(t==='teachers'){params.q=this.q;params.filter=this.teacherFilter}
   if(t==='documents'){params.status=this.docFilter}
+  if(t==='payments'||t==='bookings'||t==='jobs'){params.status=this.statusOf(t)}
   if(this.DATE_LABELS[t]){params.from=this.range.from;params.to=this.range.to}
   this.api.get<Page<any>>(ENDPOINTS[t],params).subscribe({
    next:x=>{this.states[t]={items:x.content,page:x.page,totalPages:x.totalPages,total:x.totalElements,loading:false}},
