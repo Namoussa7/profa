@@ -1,4 +1,4 @@
-import {Component,inject,OnInit} from '@angular/core';
+import {Component,HostListener,inject,OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute,RouterLink} from '@angular/router';
@@ -264,14 +264,22 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
      <div class="section-row">
        <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)@if(range.from||range.to){<span> sur la période</span>}</small></div>
        <div class="admin-filters">
-         @if(DATE_LABELS[tab]){@for(k of [tab];track k){<app-date-filter [label]="DATE_LABELS[tab]" (rangeChange)="setRange($event)"/>}}
          @if(tab==='users'||tab==='teachers'){<input class="admin-search" [(ngModel)]="q" (ngModelChange)="typed()" placeholder="Rechercher (nom, e-mail, téléphone)…" aria-label="Rechercher">}
-         @if(tab==='users'){
-           <select [(ngModel)]="roleFilter" (ngModelChange)="reload()" aria-label="Rôle"><option value="">Tous les rôles</option>@for(r of roleKeys;track r){<option [value]="r">{{ROLES[r]}}</option>}</select>
-           <select [(ngModel)]="statusFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="">Tous statuts</option><option value="ACTIVE">Actifs</option><option value="BLOCKED">Bloqués</option></select>
+         @if(hasFilters()){
+           <div class="filter-wrap">
+             <button type="button" class="btn small ghost filter-btn" [class.on]="filtersOpen||activeFilters()>0" (click)="filtersOpen=!filtersOpen" [attr.aria-expanded]="filtersOpen" aria-controls="admin-filter-panel"><app-icon name="filter" [size]="16"/>Filtres@if(activeFilters()){<b class="filter-count" [attr.aria-label]="activeFilters()+' filtre(s) actif(s)'">{{activeFilters()}}</b>}</button>
+             <div id="admin-filter-panel" class="filter-panel" [hidden]="!filtersOpen" role="group" aria-label="Filtres de la liste">
+               @if(DATE_LABELS[tab]){<div class="fp-field"><span>{{DATE_LABELS[tab]}}</span>@for(k of [tab+'-'+resetKey];track k){<app-date-filter [label]="DATE_LABELS[tab]" (rangeChange)="setRange($event)"/>}</div>}
+               @if(tab==='users'){
+                 <label class="fp-field"><span>Rôle</span><select [(ngModel)]="roleFilter" (ngModelChange)="reload()" aria-label="Rôle"><option value="">Tous les rôles</option>@for(r of roleKeys;track r){<option [value]="r">{{ROLES[r]}}</option>}</select></label>
+                 <label class="fp-field"><span>Statut du compte</span><select [(ngModel)]="statusFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="">Tous statuts</option><option value="ACTIVE">Actifs</option><option value="BLOCKED">Bloqués</option></select></label>
+               }
+               @if(tab==='teachers'){<label class="fp-field"><span>Dossier</span><select [(ngModel)]="teacherFilter" (ngModelChange)="reload()" aria-label="Filtre"><option value="">Tous</option><option value="PENDING">À vérifier</option><option value="VERIFIED">Vérifiés</option><option value="INCOMPLETE">Dossier incomplet</option></select></label>}
+               @if(tab==='documents'){<label class="fp-field"><span>Statut</span><select [(ngModel)]="docFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="PENDING">En attente</option><option value="APPROVED">Approuvés</option><option value="REJECTED">Refusés</option><option value="">Tous</option></select></label>}
+               <div class="fp-actions"><button type="button" class="text-link" (click)="resetFilters()" [disabled]="!activeFilters()">Réinitialiser</button><button type="button" class="btn small" (click)="filtersOpen=false">Fermer</button></div>
+             </div>
+           </div>
          }
-         @if(tab==='teachers'){<select [(ngModel)]="teacherFilter" (ngModelChange)="reload()" aria-label="Filtre"><option value="">Tous</option><option value="PENDING">À vérifier</option><option value="VERIFIED">Vérifiés</option><option value="INCOMPLETE">Dossier incomplet</option></select>}
-         @if(tab==='documents'){<select [(ngModel)]="docFilter" (ngModelChange)="reload()" aria-label="Statut"><option value="PENDING">En attente</option><option value="APPROVED">Approuvés</option><option value="REJECTED">Refusés</option><option value="">Tous</option></select>}
        </div>
      </div>
 
@@ -506,12 +514,23 @@ export class AdminDashboardComponent implements OnInit{
  /** /admin?onglet=documents (from a notification) opens that tab directly. */
  ngOnInit(){this.loadStats();this.route.queryParamMap.subscribe(p=>{const t=p.get('onglet') as Tab;if(t&&this.tabs.some(x=>x.id===t)&&t!==this.tab)this.go(t)})}
  state():TabState{return this.states[this.tab]||(this.states[this.tab]={items:[],page:0,totalPages:0,total:0,loading:false})}
- go(t:Tab){this.tab=t;this.error='';this.range={from:'',to:''};if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
+ go(t:Tab){this.tab=t;this.error='';this.filtersOpen=false;this.range={from:'',to:''};if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
  reload(){this.load(0)}
  /** Lists that can be narrowed to a period, and what the date means in each. */
  DATE_LABELS:{[k:string]:string}={users:'Date d’inscription',documents:'Date d’envoi',jobs:'Date de publication',bookings:'Date du cours',payments:'Date du paiement',reviews:'Date de l’avis',audit:'Date de l’action'};
  range:DateRange={from:'',to:''};
  setRange(r:DateRange){this.range=r;this.load(0)}
+ /** Filter button: one panel holds every filter of the list; the badge counts the ones changed from their default. */
+ filtersOpen=false;resetKey=0;
+ hasFilters(){return !!this.DATE_LABELS[this.tab]||['users','teachers','documents'].includes(this.tab)}
+ activeFilters(){const t=this.tab;let n=(this.DATE_LABELS[t]&&(this.range.from||this.range.to))?1:0;
+  if(t==='users')n+=(this.roleFilter?1:0)+(this.statusFilter?1:0);
+  if(t==='teachers'&&this.teacherFilter)n++;
+  if(t==='documents'&&this.docFilter!=='PENDING')n++;
+  return n}
+ resetFilters(){this.range={from:'',to:''};this.roleFilter='';this.statusFilter='';this.teacherFilter='';this.docFilter='PENDING';this.resetKey++;this.load(0)}
+ @HostListener('document:click',['$event']) closeFilters(e:Event){if(this.filtersOpen&&!(e.target as Element)?.closest?.('.filter-wrap'))this.filtersOpen=false}
+ @HostListener('document:keydown.escape') escFilters(){this.filtersOpen=false}
  goPage(p:number){this.load(p);window.scrollTo({top:0,behavior:'smooth'})}
  typed(){clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.load(0),350)}
 

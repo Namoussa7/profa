@@ -1354,16 +1354,27 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
  .admin-shell .admin-stats>div>span:last-child{display:block!important;font-size:12px;color:var(--muted);line-height:1.3}
  .admin-shell .ring-card{padding:14px 16px}
  .admin-shell .admin-table-card>.section-row{flex-direction:column;align-items:stretch;gap:10px}
- .admin-shell .admin-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
- .admin-shell .admin-filters>*{min-width:0;width:100%!important}
- .admin-shell .admin-filters .admin-search{grid-column:1/-1;order:-1;min-width:0}
- .admin-shell .admin-filters app-date-filter{grid-column:1/-1}
- .admin-shell .admin-filters>select:only-of-type{grid-column:1/-1}
- .admin-shell .admin-filters select{font-size:14px;padding-right:30px;text-overflow:ellipsis}
- .admin-shell .admin-filters .date-filter{width:100%}
- .admin-shell .admin-filters .df-select{flex:1 1 100%;display:block}
- .admin-shell .admin-filters .date-filter select{min-width:0;width:100%}
- .admin-shell .admin-filters select{width:100%}
+ .admin-shell .admin-filters{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+ .admin-shell .admin-filters .admin-search{flex:1 1 0;min-width:0;width:auto!important}
+ .admin-shell .filter-wrap{display:contents}
+ .admin-shell .filter-panel{position:static;width:100%;flex:1 1 100%;box-shadow:none;background:var(--surface-2)}
  .admin-shell .admin-row .row-actions{flex-wrap:wrap;gap:6px}
  .admin-shell .admin-row .row-actions .btn{min-height:40px}
 }
+
+/* Admin list filters: one button opens a panel with every filter */
+.filter-wrap{position:relative;flex:none}
+.filter-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.filter-btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-50)}
+.filter-count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--primary);color:#fff;font-size:11.5px;line-height:20px;text-align:center}
+.filter-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(340px,calc(100vw - 32px));display:grid;gap:14px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 12px 32px rgba(16,24,40,.14)}
+.filter-panel[hidden]{display:none}
+.fp-field{display:grid;gap:6px;margin:0}
+.fp-field>span{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.fp-field select,.fp-field .date-filter select{width:100%;min-width:0}
+.fp-field .date-filter{width:100%}
+.fp-field .df-select{flex:1 1 100%;display:block}
+.fp-field .date-filter .df-day{flex:1 1 40%}
+.fp-field .date-filter .df-day input{flex:1;width:100%}
+.fp-actions{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
+.fp-actions .text-link:disabled{color:var(--faint);cursor:default}
