@@ -1387,3 +1387,8 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
 .view-tabs button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .view-tabs b{font-weight:600;opacity:.75;margin-left:4px}
 .admin-table-card:has(.filter-panel:not([hidden])){overflow:visible}
+
+/* ---- Admin : espace entre les blocs empilés ---- */
+.admin-page>.ring-row,.admin-page>.admin-grid{margin-bottom:20px}
+.admin-page>.ring-row{gap:20px}
+.admin-grid>.card .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
