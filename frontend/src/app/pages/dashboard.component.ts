@@ -213,7 +213,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(show('candidatures')){
      <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
-       @for(a of applications;track a.id){
+       @for(a of activeApps();track a.id){
          <div class="row-item compact app-row">
            <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}</small>
              <small class="letter-line">@if(a.coverLetterName){<button type="button" class="text-link" (click)="viewLetter(a)"><app-icon name="file" [size]="14"/>Lettre jointe</button>}
@@ -224,7 +224,13 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
                <strong class="card-title"><app-icon name="check" [size]="18"/>Félicitations ! {{a.schoolName||'L’école'}} vous a recruté(e) pour « {{a.jobTitle}} ».</strong>
                @if(a.startDate){<p>Prise de poste prévue le <b>{{a.startDate | date:'EEEE d MMMM y'}}</b>.</p>}
                <p class="muted small">Prochaine étape : préparez avec l’école vos documents, votre emploi du temps et vos conditions. Gardez ces échanges sur KalanLink : ils sont tracés et vous protègent en cas de désaccord.</p>
-               @if(a.schoolUserId){<button type="button" class="btn small" (click)="message(a.schoolUserId)"><app-icon name="message" [size]="16"/>Écrire à l’école</button>}
+               <div class="row-actions">@if(a.schoolUserId){<button type="button" class="btn small" (click)="message(a.schoolUserId)"><app-icon name="message" [size]="16"/>Écrire à l’école</button>}<button type="button" class="btn small ghost" (click)="archiveApp(a)">Compris, ranger</button></div>
+             </div>
+           } @else if(a.status==='REJECTED'){
+             <div class="app-card">
+               <strong class="card-title">{{a.schoolName||'L’école'}} n’a pas retenu votre candidature pour « {{a.jobTitle}} ».</strong>
+               <p class="muted small">Ne vous découragez pas : d’autres écoles publient des offres chaque semaine. Un profil complet et vérifié, avec une lettre de motivation, augmente vos chances.</p>
+               <div class="row-actions"><a class="btn small" routerLink="/emplois">Voir d’autres offres</a><button type="button" class="btn small ghost" (click)="archiveApp(a)">Compris, ranger</button></div>
              </div>
            } @else if(a.status==='INTERVIEW'&&a.interviewAt){
              <div class="app-card">
@@ -248,7 +254,21 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
              </div>
            }
          </div>
-       } @empty {<p class="empty-inline">Aucune candidature.</p>}
+       } @empty {<p class="empty-inline">{{applications.length?'Aucune candidature en cours.':'Aucune candidature.'}}</p>}
+       @if(archivedApps().length){
+         <div class="app-archive">
+           <button type="button" class="text-link archive-toggle" (click)="showArchive=!showArchive" [attr.aria-expanded]="showArchive">{{showArchive?'Masquer':'Afficher'}} les candidatures terminées ({{archivedApps().length}})</button>
+           @if(showArchive){
+             @for(a of archivedApps();track a.id){
+               <div class="row-item compact app-row archived">
+                 <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}@if(a.status==='HIRED'&&a.startDate){<span> · prise de poste le {{a.startDate | date:'d MMM y'}}</span>}</small></div>
+                 <span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span>
+                 @if(a.status==='HIRED'&&a.schoolUserId){<button type="button" class="btn small ghost" (click)="message(a.schoolUserId)" aria-label="Écrire à l’école"><app-icon name="message" [size]="16"/></button>}
+               </div>
+             }
+           }
+         </div>
+       }
      </article>
    }
    }
@@ -439,7 +459,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
    this.api.get<any>('/api/v1/billing/teacher').subscribe({next:x=>this.earnings=x,error:()=>{}});
    this.api.get<any>('/api/v1/teachers/me').subscribe({next:p=>{this.profile=p;this.computeCompletion()},error:()=>{}});
    this.api.get<any[]>('/api/v1/documents/mine').subscribe({next:x=>{this.documents=x;this.docsLoaded=true;this.computeCompletion()},error:()=>{this.docsLoaded=true}});
-   this.api.get<any[]>('/api/v1/jobs/applications/mine').subscribe({next:x=>this.applications=x,error:()=>{}});
+   this.api.get<any[]>('/api/v1/jobs/applications/mine').subscribe({next:x=>{this.applications=x;this.noteClosedApps()},error:()=>{}});
   }
   if(this.role==='SCHOOL'){
    this.api.get<any>('/api/v1/schools/me').subscribe({next:p=>{this.profile=p;this.computeCompletion()},error:()=>{}});
@@ -657,6 +677,19 @@ export class DashboardComponent implements OnInit,OnDestroy{
   j.stageCounts=c;j.applicationsCount=this.applicants.length;
  }
  letterBusy:string|null=null;
+ /** Hired / rejected results: the card shows until the teacher files it away or on the visit it was first seen; later visits list it under "terminées". */
+ showArchive=false;private freshClosed=new Set<string>();
+ private closedKey(){return 'kl_apps_done_'+(this.auth.user?.id||'')}
+ private isClosed(a:any){return a.status==='HIRED'||a.status==='REJECTED'}
+ private readDone():string[]{try{return JSON.parse(localStorage.getItem(this.closedKey())||'[]')}catch{return []}}
+ private noteClosedApps(){
+  const done=new Set(this.readDone());const closed=this.applications.filter(a=>this.isClosed(a));
+  for(const a of closed)if(!done.has(a.id))this.freshClosed.add(a.id);
+  try{localStorage.setItem(this.closedKey(),JSON.stringify(closed.map(a=>a.id)))}catch{}
+ }
+ activeApps(){return this.applications.filter(a=>!this.isClosed(a)||this.freshClosed.has(a.id))}
+ archivedApps(){return this.applications.filter(a=>this.isClosed(a)&&!this.freshClosed.has(a.id))}
+ archiveApp(a:any){this.freshClosed.delete(a.id)}
  /** Teacher attaches or replaces the PDF cover letter of an application. */
  attachLetter(a:any,ev:Event){
   const input=ev.target as HTMLInputElement;const file=input.files?.[0];input.value='';
