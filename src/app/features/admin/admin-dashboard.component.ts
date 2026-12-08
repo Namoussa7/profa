@@ -20,18 +20,18 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
  standalone:true,
  imports:[CommonModule,FormsModule,RouterLink,IconComponent,RingComponent,CountUpDirective],
  template:`
- <div class="admin-shell">
-  <nav class="side-nav" aria-label="Sections d’administration">
-   @for(g of groups;track g.label){
-    <h4>{{g.label}}</h4>
-    @for(t of g.tabs;track t.id){<button type="button" [class.active]="tab===t.id" (click)="go(t.id)"><app-icon [name]="t.icon" [size]="18"/>{{t.label}}@if(t.id==='documents'&&stats?.pendingDocuments){<b class="tab-badge">{{stats.pendingDocuments}}</b>}</button>}
-   }
-  </nav>
+ <div class="admin-shell tabs-layout">
   <section class="admin-page">
    <div class="admin-top">
     <div><h1>{{tabLabel()}}</h1><p>{{tabHint()}}</p></div>
     <div class="dash-actions"><button type="button" class="btn" (click)="openCreate()"><app-icon name="user" [size]="16"/>Créer un compte</button></div>
    </div>
+   <nav class="sec-tabs admin-sec-tabs" role="tablist" aria-label="Sections d’administration">
+    @for(g of groups;track g.label;let gi=$index){
+     @if(gi>0){<span class="tab-sep" aria-hidden="true"></span>}
+     @for(t of g.tabs;track t.id){<button type="button" role="tab" [attr.aria-selected]="tab===t.id" [class.active]="tab===t.id" [attr.title]="g.label" (click)="go(t.id)"><app-icon [name]="t.icon" [size]="16"/>{{t.label}}@if(tabCount(t.id)){<b class="tab-badge">{{tabCount(t.id)}}</b>}</button>}
+    }
+   </nav>
    @if(flash){<p class="success" role="status">{{flash}}</p>}
    @if(error){<p class="error" role="alert">{{error}}</p>}
    @if(stats && !stats.mailEnabled){<p class="notice"><app-icon name="message" [size]="18"/> E-mails désactivés (MAIL_HOST non configuré sur Render) : les liens « mot de passe oublié » ne partent pas par e-mail. Utilisez « Lien de réinitialisation » pour les transmettre par WhatsApp ou SMS.</p>}
@@ -480,6 +480,10 @@ export class AdminDashboardComponent implements OnInit{
   ['Régler la commission, les tarifs et la certification','non','non','non','oui'],
   ['Consulter le journal d’audit','non','non','non','oui']];
  tabLabel(){for(const g of this.groups)for(const t of g.tabs)if(t.id===this.tab)return t.label;return 'Administration'}
+ /** Keeps the selected tab in view inside the horizontally scrolling bar. */
+ private revealTab(){const n=document.querySelector('.admin-sec-tabs') as HTMLElement|null,a=n?.querySelector('.active') as HTMLElement|null;if(n&&a)n.scrollLeft=a.getBoundingClientRect().left-n.getBoundingClientRect().left+n.scrollLeft-(n.clientWidth-a.offsetWidth)/2}
+ /** Work waiting in a tab, shown as a counter like on the user dashboard. */
+ tabCount(id:string):number{return id==='documents'?(this.stats?.pendingDocuments||0):id==='teachers'?(this.stats?.pendingTeachers||0):0}
  tabHint(){return this.hints[this.tab]||''}
  quickReasons=['Document illisible','Ce n’est pas un CV','Diplôme non reconnu','Nom différent du compte'];
  tab:Tab='overview';stats:any=null;pendingDocs:any[]=[];
@@ -493,7 +497,7 @@ export class AdminDashboardComponent implements OnInit{
  /** /admin?onglet=documents (from a notification) opens that tab directly. */
  ngOnInit(){this.loadStats();this.route.queryParamMap.subscribe(p=>{const t=p.get('onglet') as Tab;if(t&&this.tabs.some(x=>x.id===t)&&t!==this.tab)this.go(t)})}
  state():TabState{return this.states[this.tab]||(this.states[this.tab]={items:[],page:0,totalPages:0,total:0,loading:false})}
- go(t:Tab){this.tab=t;this.error='';if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
+ go(t:Tab){this.tab=t;this.error='';setTimeout(()=>this.revealTab(),60);if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
  reload(){this.load(0)}
  goPage(p:number){this.load(p);window.scrollTo({top:0,behavior:'smooth'})}
  typed(){clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.load(0),350)}
