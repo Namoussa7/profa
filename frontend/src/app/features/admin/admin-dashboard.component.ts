@@ -5,6 +5,7 @@ import {ActivatedRoute,RouterLink} from '@angular/router';
 import {ApiService,Page,errorMessage} from '../../core/api.service';
 import {AuthService} from '../../core/auth/auth.service';
 import {IconComponent} from '../../core/icon.component';
+import {DateFilterComponent,DateRange} from '../../core/date-filter.component';
 import {RingComponent} from '../../core/ring.component';
 import {CountUpDirective} from '../../core/count-up.directive';
 import {DOC_TYPES,LEVELS,REPORT_REASONS,ROLES,STATUS,SUBJECTS,label,statusClass} from '../../core/labels';
@@ -18,7 +19,7 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
 
 @Component({
  standalone:true,
- imports:[CommonModule,FormsModule,RouterLink,IconComponent,RingComponent,CountUpDirective],
+ imports:[CommonModule,FormsModule,RouterLink,IconComponent,RingComponent,CountUpDirective,DateFilterComponent],
  template:`
  <div class="admin-shell tabs-layout">
   <section class="admin-page">
@@ -253,8 +254,9 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    @if(tab!=='overview'&&tab!=='billing'&&tab!=='certification'&&tab!=='quality'&&tab!=='rights'){
    <div class="card admin-table-card">
      <div class="section-row">
-       <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)</small></div>
+       <div><h3>{{tabLabel()}}</h3><small>{{state().total|number}} élément(s)@if(range.from||range.to){<span> sur la période</span>}</small></div>
        <div class="admin-filters">
+         @if(DATE_LABELS[tab]){@for(k of [tab];track k){<app-date-filter [label]="DATE_LABELS[tab]" (rangeChange)="setRange($event)"/>}}
          @if(tab==='users'||tab==='teachers'){<input class="admin-search" [(ngModel)]="q" (ngModelChange)="typed()" placeholder="Rechercher (nom, e-mail, téléphone)…" aria-label="Rechercher">}
          @if(tab==='users'){
            <select [(ngModel)]="roleFilter" (ngModelChange)="reload()" aria-label="Rôle"><option value="">Tous les rôles</option>@for(r of roleKeys;track r){<option [value]="r">{{ROLES[r]}}</option>}</select>
@@ -497,8 +499,12 @@ export class AdminDashboardComponent implements OnInit{
  /** /admin?onglet=documents (from a notification) opens that tab directly. */
  ngOnInit(){this.loadStats();this.route.queryParamMap.subscribe(p=>{const t=p.get('onglet') as Tab;if(t&&this.tabs.some(x=>x.id===t)&&t!==this.tab)this.go(t)})}
  state():TabState{return this.states[this.tab]||(this.states[this.tab]={items:[],page:0,totalPages:0,total:0,loading:false})}
- go(t:Tab){this.tab=t;this.error='';setTimeout(()=>this.revealTab(),60);if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
+ go(t:Tab){this.tab=t;this.error='';this.range={from:'',to:''};setTimeout(()=>this.revealTab(),60);if(t==='quality')this.loadQuality();else if(t==='rights'){if(!this.stats)this.loadStats()}else if(t==='overview')this.loadStats();else if(t==='billing')this.loadBilling();else if(t==='certification')this.loadCert();else this.load(0)}
  reload(){this.load(0)}
+ /** Lists that can be narrowed to a period, and what the date means in each. */
+ DATE_LABELS:{[k:string]:string}={users:'Date d’inscription',documents:'Date d’envoi',jobs:'Date de publication',bookings:'Date du cours',payments:'Date du paiement',reviews:'Date de l’avis',audit:'Date de l’action'};
+ range:DateRange={from:'',to:''};
+ setRange(r:DateRange){this.range=r;this.load(0)}
  goPage(p:number){this.load(p);window.scrollTo({top:0,behavior:'smooth'})}
  typed(){clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.load(0),350)}
 
@@ -523,6 +529,7 @@ export class AdminDashboardComponent implements OnInit{
   if(t==='users'){params.q=this.q;params.role=this.roleFilter;params.status=this.statusFilter}
   if(t==='teachers'){params.q=this.q;params.filter=this.teacherFilter}
   if(t==='documents'){params.status=this.docFilter}
+  if(this.DATE_LABELS[t]){params.from=this.range.from;params.to=this.range.to}
   this.api.get<Page<any>>(ENDPOINTS[t],params).subscribe({
    next:x=>{this.states[t]={items:x.content,page:x.page,totalPages:x.totalPages,total:x.totalElements,loading:false}},
    error:e=>{st.loading=false;this.error=errorMessage(e)}});

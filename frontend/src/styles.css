@@ -1329,3 +1329,12 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
 .admin-sec-tabs{position:sticky;top:64px;z-index:20;background:var(--bg)}
 .admin-sec-tabs .tab-sep{flex:0 0 1px;align-self:center;height:18px;background:var(--line-2);margin:0 6px}
 @media (max-width:900px){.admin-sec-tabs{top:56px}}
+/* Date filter (lists) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.date-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.date-filter select{width:auto;min-width:170px}
+.date-filter .df-day{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.date-filter .df-day input{width:auto;min-width:0;padding:8px 10px}
+.date-filter .df-clear{font-size:13px}
+.list-tools{display:flex;justify-content:flex-end;margin:0 0 10px}
+@media (max-width:640px){.date-filter,.date-filter select{width:100%}.date-filter .df-day{flex:1 1 40%}.date-filter .df-day input{flex:1}}

@@ -23,4 +23,7 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
                sum(case when r.wouldRecommend = true then 1 else 0 end), count(r.wouldRecommend)
         from Review r group by r.teacherId""")
     List<Object[]> qualityByTeacher();
+
+    /** Admin date filter: from inclusive, to exclusive. */
+    org.springframework.data.domain.Page<Review> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
 }

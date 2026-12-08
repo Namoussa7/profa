@@ -25,4 +25,7 @@ public interface JobRepository extends JpaRepository<JobOffer, UUID> {
             """)
     List<JobOffer> searchOpen(@Param("q") String q, @Param("city") String city, @Param("subject") String subject,
                               @Param("contract") String contract, Pageable pageable);
+
+    /** Admin date filter: from inclusive, to exclusive. */
+    org.springframework.data.domain.Page<JobOffer> findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
 }

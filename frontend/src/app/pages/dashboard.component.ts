@@ -1,4 +1,5 @@
 import {IconComponent} from '../core/icon.component';
+import {DateFilterComponent,DateRange,inRange} from '../core/date-filter.component';
 import {RingComponent} from '../core/ring.component';
 import {CountUpDirective} from '../core/count-up.directive';
 import {Component,HostListener,inject,OnInit,OnDestroy} from '@angular/core';
@@ -21,7 +22,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
 
 @Component({
  standalone:true,
- imports:[IconComponent,RingComponent,CountUpDirective,CommonModule,FormsModule,RouterLink],
+ imports:[IconComponent,RingComponent,CountUpDirective,CommonModule,FormsModule,RouterLink,DateFilterComponent],
  template:`
  <section class="dash dashboard-modern">
    <div class="dash-top" [class.compact]="compact">
@@ -138,7 +139,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(show('cours')){
    <article id="cours" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="calendar" [size]="18"/></span>Mes cours</h3><small>Réservations à venir et passées</small></div>@if(role==='PARENT'){<a class="btn small" routerLink="/enseignants">+ Réserver un cours</a>}</div>
-     @for(b of bookings;track b.id){
+     @if(bookings.length){<div class="list-tools"><app-date-filter label="Date du cours" (rangeChange)="setRange('cours',$event)"/></div>}
+     @for(b of byDate(bookings,'cours','startsAt');track b.id){
        <div class="row-item">
          <div class="row-main"><strong>{{role==='PARENT'?b.teacherName:b.parentName}}</strong><small>{{b.startsAt | date:'EEE d MMM y, HH:mm'}} – {{b.endsAt | date:'HH:mm'}} · {{L(MODES,b.mode)}}@if(b.address){ · {{b.address}}}</small></div>
          <div class="row-tags"><span class="status" [class]="sc(b.status)">{{L(STATUS,b.status)}}</span><span class="status" [class]="sc(b.paymentStatus)">{{L(STATUS,b.paymentStatus)}}</span><b>{{b.amount||0 | number}} FCFA</b></div>
@@ -179,14 +181,15 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            </form>
          }
        </div>
-     } @empty {<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}
+     } @empty {@if(bookings.length){<p class="empty-inline">Aucun cours sur cette période.</p>}@else{<p class="empty-inline">Aucun cours pour le moment.@if(role==='PARENT'){ <a class="text-link" routerLink="/enseignants">Trouver un enseignant <app-icon name="arrow" [size]="14"/></a>}</p>}}
    </article>
    }
 
    @if(show('demandes')){
    <article id="demandes" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="send" [size]="18"/></span>Demandes de cours</h3><small>{{role==='PARENT'?'Vos demandes envoyées':'Demandes reçues et demandes ouvertes'}}</small></div></div>
-     @for(r of requests;track r.id){
+     @if(requests.length){<div class="list-tools"><app-date-filter label="Date de la demande" (rangeChange)="setRange('demandes',$event)"/></div>}
+     @for(r of byDate(requests,'demandes','createdAt');track r.id){
        <div class="row-item">
          <div class="row-main"><strong>{{r.subject}}@if(r.level){ · {{r.level}}}</strong><small>{{role==='PARENT'?(r.teacherName||'Demande ouverte'):r.parentName}} · {{r.createdAt | date:'d MMM'}}@if(r.budget){ · budget {{r.budget | number}} FCFA/h}</small>@if(r.notes){<small class="note">« {{r.notes}} »</small>}</div>
          <div class="row-tags"><span class="status" [class]="sc(r.status)">{{L(STATUS,r.status)}}</span></div>
@@ -197,7 +200,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            @if(role==='TEACHER'){<button class="btn small ghost" (click)="message(r.parentId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button>}
          </div>
        </div>
-     } @empty {<p class="empty-inline">Aucune demande.</p>}
+     } @empty {<p class="empty-inline">{{requests.length?'Aucune demande sur cette période.':'Aucune demande.'}}</p>}
    </article>
    }
    }
@@ -213,6 +216,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(show('candidatures')){
      <article id="candidatures" class="card block">
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
+       @if(applications.length){<div class="list-tools"><app-date-filter label="Date d’envoi" (rangeChange)="setRange('candidatures',$event)"/></div>}
        @for(a of activeApps();track a.id){
          <div class="row-item compact app-row">
            <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}</small>
@@ -254,7 +258,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
              </div>
            }
          </div>
-       } @empty {<p class="empty-inline">{{applications.length?'Aucune candidature en cours.':'Aucune candidature.'}}</p>}
+       } @empty {<p class="empty-inline">{{!applications.length?'Aucune candidature.':hasRange('candidatures')?'Aucune candidature en cours sur cette période.':'Aucune candidature en cours.'}}</p>}
        @if(archivedApps().length){
          <div class="app-archive">
            <button type="button" class="text-link archive-toggle" (click)="showArchive=!showArchive" [attr.aria-expanded]="showArchive">{{showArchive?'Masquer':'Afficher'}} les candidatures terminées ({{archivedApps().length}})</button>
@@ -285,7 +289,8 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
          <div class="ts-won"><dt>Recrutés</dt><dd>{{totalStage('HIRED')}}</dd></div>
        </dl>
      }
-     @for(j of jobs;track j.id){
+     @if(jobs.length){<div class="list-tools"><app-date-filter label="Date de publication" (rangeChange)="setRange('offres',$event)"/></div>}
+     @for(j of byDate(jobs,'offres','createdAt');track j.id){
        <div class="row-item">
          <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small>
            <small class="stage-line">@if(j.applicationsCount){<span class="sl-total">{{j.applicationsCount}} candidature{{j.applicationsCount>1?'s':''}}</span>@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="sl-item" [class]="'sl-item st-'+s">{{STAGE_LABELS[s]}} {{stageOf(j,s)}}</span>}}}@else{<span>Aucune candidature pour l’instant</span>}</small></div>
@@ -347,7 +352,7 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
            </div>
          }
        </div>
-     } @empty {<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}
+     } @empty {@if(jobs.length){<p class="empty-inline">Aucune offre publiée sur cette période.</p>}@else{<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}}
    </article>
    }
 
@@ -674,6 +679,11 @@ export class DashboardComponent implements OnInit,OnDestroy{
   const c:{[k:string]:number}={};for(const a of this.applicants)c[a.status]=(c[a.status]||0)+1;
   j.stageCounts=c;j.applicationsCount=this.applicants.length;
  }
+ /** Period filters of the lists (Cours, Demandes, Candidatures, Offres), applied on the loaded items. */
+ ranges:{[k:string]:DateRange}={};
+ setRange(k:string,r:DateRange){this.ranges={...this.ranges,[k]:r}}
+ hasRange(k:string){const r=this.ranges[k];return !!(r&&(r.from||r.to))}
+ byDate<T>(list:T[],k:string,field:string):T[]{return this.hasRange(k)?list.filter((x:any)=>inRange(x[field],this.ranges[k])):list}
  letterBusy:string|null=null;
  /** Hired / rejected results: the card shows until the teacher files it away or on the visit it was first seen; later visits list it under "terminées". */
  showArchive=false;private freshClosed=new Set<string>();
@@ -685,8 +695,8 @@ export class DashboardComponent implements OnInit,OnDestroy{
   for(const a of closed)if(!done.has(a.id))this.freshClosed.add(a.id);
   try{localStorage.setItem(this.closedKey(),JSON.stringify(closed.map(a=>a.id)))}catch{}
  }
- activeApps(){return this.applications.filter(a=>!this.isClosed(a)||this.freshClosed.has(a.id))}
- archivedApps(){return this.applications.filter(a=>this.isClosed(a)&&!this.freshClosed.has(a.id))}
+ activeApps(){return this.byDate(this.applications,'candidatures','createdAt').filter(a=>!this.isClosed(a)||this.freshClosed.has(a.id))}
+ archivedApps(){return this.byDate(this.applications,'candidatures','createdAt').filter(a=>this.isClosed(a)&&!this.freshClosed.has(a.id))}
  archiveApp(a:any){this.freshClosed.delete(a.id)}
  /** Teacher attaches or replaces the PDF cover letter of an application. */
  attachLetter(a:any,ev:Event){

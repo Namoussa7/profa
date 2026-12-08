@@ -22,4 +22,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
               and (:status = '' or (:status = 'ACTIVE' and u.enabled = true) or (:status = 'BLOCKED' and u.enabled = false))
             """)
     Page<User> search(@Param("q") String q, @Param("role") String role, @Param("status") String status, Pageable pageable);
+
+    /** Same search limited to accounts created in [from, to). */
+    @Query("""
+            select u from User u
+            where (:q = '' or lower(u.email) like :q or lower(u.firstName) like :q or lower(u.lastName) like :q or lower(coalesce(u.phone,'')) like :q)
+              and (:role = '' or str(u.role) = :role)
+              and (:status = '' or (:status = 'ACTIVE' and u.enabled = true) or (:status = 'BLOCKED' and u.enabled = false))
+              and u.createdAt >= :from and u.createdAt < :to
+            """)
+    Page<User> searchBetween(@Param("q") String q, @Param("role") String role, @Param("status") String status,
+                             @Param("from") java.time.Instant from, @Param("to") java.time.Instant to, Pageable pageable);
 }

@@ -95,6 +95,25 @@ public class AdminController {
         return PageRequest.of(Math.max(page, 0), PageResponse.size(size, 20), sort);
     }
 
+    /** Optional date range of the admin lists: days in Mali time (UTC), "to" included. Null when no bound is given. */
+    record Range(Instant from, Instant to) {
+        java.time.LocalDateTime localFrom() { return java.time.LocalDateTime.ofInstant(from, java.time.ZoneOffset.UTC); }
+        java.time.LocalDateTime localTo() { return java.time.LocalDateTime.ofInstant(to, java.time.ZoneOffset.UTC); }
+    }
+
+    static Range range(String from, String to) {
+        boolean noFrom = from == null || from.isBlank(), noTo = to == null || to.isBlank();
+        if (noFrom && noTo) return null;
+        try {
+            Instant f = noFrom ? Instant.parse("1970-01-01T00:00:00Z") : java.time.LocalDate.parse(from.trim()).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+            Instant t = noTo ? Instant.parse("9999-01-01T00:00:00Z") : java.time.LocalDate.parse(to.trim()).plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+            if (!t.isAfter(f)) throw CurrentUser.badRequest("La date de fin doit être après la date de début");
+            return new Range(f, t);
+        } catch (java.time.format.DateTimeParseException e) {
+            throw CurrentUser.badRequest("Date invalide (format attendu : AAAA-MM-JJ)");
+        }
+    }
+
     private static String like(String v) {
         return v == null || v.isBlank() ? "" : "%" + v.trim().toLowerCase(Locale.ROOT) + "%";
     }
@@ -149,9 +168,12 @@ public class AdminController {
 
     @GetMapping("/users")
     public PageResponse<User> users(@RequestParam(required = false) String q, @RequestParam(required = false) String role,
-                                    @RequestParam(required = false) String status,
+                                    @RequestParam(required = false) String status, @RequestParam(required = false) String from, @RequestParam(required = false) String to,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        return PageResponse.of(users.search(like(q), up(role), up(status), page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
+        Range r = range(from, to);
+        Pageable pg = page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return PageResponse.of(r == null ? users.search(like(q), up(role), up(status), pg)
+                : users.searchBetween(like(q), up(role), up(status), r.from(), r.to(), pg));
     }
 
     /** Creates any account (including another admin); the person sets their password through the returned link. */
@@ -312,10 +334,15 @@ public class AdminController {
 
     @GetMapping("/documents")
     public PageResponse<TeacherDocument> documents(@RequestParam(required = false) String status,
-                                                   @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+                                                   @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
         Pageable pg = page(page, size, Sort.unsorted());
-        Page<TeacherDocument> p = status == null || status.isBlank() ? docs.findAllByOrderByCreatedAtDesc(pg)
-                : docs.findByStatusOrderByCreatedAtDesc(up(status), pg);
+        Range r = range(from, to);
+        boolean all = status == null || status.isBlank();
+        Page<TeacherDocument> p = r == null
+                ? (all ? docs.findAllByOrderByCreatedAtDesc(pg) : docs.findByStatusOrderByCreatedAtDesc(up(status), pg))
+                : (all ? docs.findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(r.from(), r.to(), pg)
+                       : docs.findByStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(up(status), r.from(), r.to(), pg));
         Map<UUID, String> n = names.of(p.getContent().stream().map(TeacherDocument::getTeacherId).toList());
         p.getContent().forEach(d -> {
             d.setTeacherName(n.getOrDefault(d.getTeacherId(), "Enseignant"));
@@ -340,8 +367,11 @@ public class AdminController {
     }
 
     @GetMapping("/jobs")
-    public PageResponse<JobOffer> allJobs(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Page<JobOffer> p = jobs.findAll(page(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+    public PageResponse<JobOffer> allJobs(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+        Range r = range(from, to);
+        Pageable pg = page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<JobOffer> p = r == null ? jobs.findAll(pg) : jobs.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(r.from(), r.to(), pg);
         p.getContent().forEach(j -> j.setApplicationsCount(applications.countByJobId(j.getId())));
         return PageResponse.of(p);
     }
@@ -390,8 +420,11 @@ public class AdminController {
     // ---------------------------------------------------------------- bookings & payments
 
     @GetMapping("/bookings")
-    public PageResponse<Booking> allBookings(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Page<Booking> p = bookings.findAll(page(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+    public PageResponse<Booking> allBookings(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+        Range r = range(from, to);
+        Page<Booking> p = r == null ? bookings.findAll(page(page, size, Sort.by(Sort.Direction.DESC, "createdAt")))
+                : bookings.findByStartsAtGreaterThanEqualAndStartsAtLessThan(r.localFrom(), r.localTo(), page(page, size, Sort.by(Sort.Direction.DESC, "startsAt")));
         Map<UUID, String> n = names.of(p.getContent().stream().flatMap(b -> Stream.of(b.getParentId(), b.getTeacherId())).toList());
         p.getContent().forEach(b -> { b.setParentName(n.getOrDefault(b.getParentId(), "Utilisateur")); b.setTeacherName(n.getOrDefault(b.getTeacherId(), "Utilisateur")); });
         return PageResponse.of(p);
@@ -408,8 +441,11 @@ public class AdminController {
     }
 
     @GetMapping("/payments")
-    public PageResponse<Payment> allPayments(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        return PageResponse.of(payments.findAll(page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
+    public PageResponse<Payment> allPayments(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+        Range r = range(from, to);
+        Pageable pg = page(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return PageResponse.of(r == null ? payments.findAll(pg) : payments.findByCreatedAtGreaterThanEqualAndCreatedAtLessThan(r.from(), r.to(), pg));
     }
 
     @PatchMapping("/payments/{id}/status")
@@ -424,8 +460,12 @@ public class AdminController {
     public record AdminReview(UUID id, String authorName, String teacherName, int rating, String comment, Instant createdAt) {}
 
     @GetMapping("/reviews")
-    public PageResponse<AdminReview> allReviews(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Page<Review> p = reviews.findAllByOrderByCreatedAtDesc(page(page, size, Sort.unsorted()));
+    public PageResponse<AdminReview> allReviews(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+        Range rg = range(from, to);
+        Pageable pg = page(page, size, Sort.unsorted());
+        Page<Review> p = rg == null ? reviews.findAllByOrderByCreatedAtDesc(pg)
+                : reviews.findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(rg.from(), rg.to(), pg);
         Map<UUID, String> n = names.of(p.getContent().stream().flatMap(r -> Stream.of(r.getAuthorId(), r.getTeacherId())).toList());
         return PageResponse.of(p, r -> new AdminReview(r.getId(), n.getOrDefault(r.getAuthorId(), "Utilisateur"),
                 n.getOrDefault(r.getTeacherId(), "Utilisateur"), r.getRating(), r.getComment(), r.getCreatedAt()));
@@ -443,8 +483,12 @@ public class AdminController {
     // ---------------------------------------------------------------- audit trail
 
     @GetMapping("/audit-logs")
-    public PageResponse<AuditLog> auditLogs(@RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
-        Page<AuditLog> p = audit.findAllByOrderByCreatedAtDesc(page(page, size, Sort.unsorted()));
+    public PageResponse<AuditLog> auditLogs(@RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                    @RequestParam(defaultValue = "0") int page, @RequestParam(required = false) Integer size) {
+        Range r = range(from, to);
+        Pageable pg = page(page, size, Sort.unsorted());
+        Page<AuditLog> p = r == null ? audit.findAllByOrderByCreatedAtDesc(pg)
+                : audit.findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(r.from(), r.to(), pg);
         Map<UUID, String> n = names.of(p.getContent().stream().map(AuditLog::getAdminId).toList());
         p.getContent().forEach(l -> l.setAdminName(n.getOrDefault(l.getAdminId(), "Administrateur")));
         return PageResponse.of(p);

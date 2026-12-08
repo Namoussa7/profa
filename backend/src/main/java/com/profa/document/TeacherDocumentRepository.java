@@ -13,4 +13,8 @@ public interface TeacherDocumentRepository extends JpaRepository<TeacherDocument
     long countByStatus(String status);
     Page<TeacherDocument> findByStatusOrderByCreatedAtDesc(String status, Pageable pageable);
     Page<TeacherDocument> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    /** Admin date filter: from inclusive, to exclusive. */
+    org.springframework.data.domain.Page<TeacherDocument> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
+    org.springframework.data.domain.Page<TeacherDocument> findByStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(String status, java.time.Instant from, java.time.Instant to, org.springframework.data.domain.Pageable pageable);
 }
