@@ -215,7 +215,9 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
        <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes candidatures</h3><small>Suivi de vos candidatures aux offres des écoles</small></div><a class="btn small ghost" routerLink="/emplois">Voir les offres</a></div>
        @for(a of applications;track a.id){
          <div class="row-item compact app-row">
-           <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}</small></div>
+           <div class="row-main"><strong>{{a.jobTitle}}</strong><small>@if(a.schoolName){<span>{{a.schoolName}} · </span>}Envoyée le {{a.createdAt | date:'d MMM y'}}</small>
+             <small class="letter-line">@if(a.coverLetterName){<button type="button" class="text-link" (click)="viewLetter(a)"><app-icon name="file" [size]="14"/>Lettre jointe</button>}
+               @if(a.status!=='HIRED'&&a.status!=='REJECTED'){<label class="text-link file-link">{{letterBusy===a.id?'Envoi…':(a.coverLetterName?'Remplacer la lettre PDF':'Joindre une lettre PDF')}}<input type="file" accept="application/pdf,.pdf" hidden (change)="attachLetter(a,$event)"></label>}</small></div>
            <span class="status" [class]="sc(a.status)">{{L(STATUS,a.status)}}</span>
            @if(a.status==='HIRED'){
              <div class="app-card hired">
@@ -254,18 +256,37 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    @if(role==='SCHOOL'&&show('offres')){
    <article id="offres" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes offres d’emploi</h3><small>Publiez, fermez et suivez vos recrutements</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
+     @if(jobs.length){
+       <div class="track-sum" aria-label="Suivi de vos recrutements">
+         <div><b>{{openJobsCount()}}</b><small>Offre(s) ouverte(s)</small></div>
+         <div><b>{{totalStage('')}}</b><small>Candidatures</small></div>
+         <div class="todo"><b>{{totalStage('NEW')}}</b><small>À traiter</small></div>
+         <div><b>{{totalStage('INTERVIEW')}}</b><small>Entretiens</small></div>
+         <div class="won"><b>{{totalStage('HIRED')}}</b><small>Recrutés</small></div>
+       </div>
+     }
      @for(j of jobs;track j.id){
        <div class="row-item">
          <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small></div>
          <div class="row-tags"><span class="status" [class]="sc(j.status)">{{L(STATUS,j.status)}}</span><b>{{j.applicationsCount||0}} candidature(s)</b></div>
-         <div class="row-actions"><button class="btn small" (click)="toggleApplicants(j)">{{openJob===j.id?'Masquer':'Candidatures'}}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
+         <div class="row-actions"><button class="btn small" (click)="toggleApplicants(j)">{{openJob===j.id?'Masquer':'Suivre les candidatures'}}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
+         @if(j.applicationsCount){
+           <div class="stage-bar">@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="stage-pill" [class]="'st-'+s">{{STAGE_LABELS[s]}} <b>{{stageOf(j,s)}}</b></span>}}</div>
+         }
          @if(openJob===j.id){
            <div class="applicants">
-             @for(a of applicants;track a.id){
+             <div class="stage-chips" role="group" aria-label="Filtrer par étape">
+               <button type="button" class="chip" [class.on]="!stageFilter" (click)="stageFilter=''">Toutes <b>{{applicants.length}}</b></button>
+               @for(s of APP_STATUSES;track s){<button type="button" class="chip" [class.on]="stageFilter===s" (click)="stageFilter=s">{{STAGE_LABELS[s]}} <b>{{stageOf(j,s)}}</b></button>}
+             </div>
+             @if(!applicantsLoaded){<p class="muted small">Chargement des candidatures…</p>}
+             @else if(!applicants.length){<p class="muted small">Aucune candidature pour l’instant. Les enseignants qui postulent apparaîtront ici.</p>}
+             @else if(!shownApplicants().length){<p class="muted small">Aucune candidature à cette étape.</p>}
+             @for(a of shownApplicants();track a.id){
                <div class="row-item compact app-row">
                  <div class="row-main"><strong>{{a.teacherName}}</strong><small>{{a.createdAt | date:'d MMM y'}}</small>@if(a.coverLetter){<small class="note">« {{a.coverLetter}} »</small>}</div>
                  <select #sel [ngModel]="a.status" (ngModelChange)="applicationStatus(a,$event,sel)" aria-label="Statut de la candidature">@for(s of APP_STATUSES;track s){<option [value]="s">{{L(STATUS,s)}}</option>}</select>
-                 <div class="row-actions"><button class="btn small" (click)="viewCv(a.teacherId)"><app-icon name="file" [size]="16"/>CV</button>@if(a.teacherProfileId){<a class="btn small ghost" [routerLink]="['/enseignants',a.teacherProfileId]">Profil</a>}<button class="btn small ghost" (click)="message(a.teacherId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button></div>
+                 <div class="row-actions"><button class="btn small" (click)="viewCv(a.teacherId)"><app-icon name="file" [size]="16"/>CV</button>@if(a.coverLetterName){<button class="btn small ghost" (click)="viewLetter(a)" [attr.aria-label]="'Lettre de motivation de '+a.teacherName"><app-icon name="file" [size]="16"/>Lettre</button>}@if(a.teacherProfileId){<a class="btn small ghost" [routerLink]="['/enseignants',a.teacherProfileId]">Profil</a>}<button class="btn small ghost" (click)="message(a.teacherId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button></div>
                  @if(a.interviewAt&&a.status==='INTERVIEW'&&planFor!==a.id){
                    <div class="app-card">
                      <strong class="card-title"><app-icon name="calendar" [size]="18"/>Entretien le {{a.interviewAt | date:"EEEE d MMMM y 'à' HH'h'mm"}}</strong>
@@ -374,7 +395,8 @@ export class DashboardComponent implements OnInit,OnDestroy{
   {key:'communication',label:'Communication',hint:'Donne des nouvelles, répond aux questions'},
   {key:'progress',label:'Progrès de l’élève',hint:'Résultats, confiance, autonomie'}];
  newReview(){return {rating:0,pedagogy:0,punctuality:0,communication:0,progress:0,wouldRecommend:null,reviewer:'PARENT',comment:''}}
- doc:any={type:'ID_CARD'};uploading:{[k:string]:boolean}={};docsLoaded=false;openJob:string|null=null;
+ doc:any={type:'ID_CARD'};uploading:{[k:string]:boolean}={};docsLoaded=false;openJob:string|null=null;applicantsLoaded=false;stageFilter='';
+ STAGE_LABELS:{[k:string]:string}={NEW:'Nouvelles',REVIEWING:'À l’étude',SHORTLISTED:'Présélection',INTERVIEW:'Entretien',HIRED:'Recrutés',REJECTED:'Non retenus'};
 
  ngOnInit(){
   if(this.role==='ADMIN'){this.router.navigateByUrl('/admin');return}
@@ -621,13 +643,36 @@ export class DashboardComponent implements OnInit,OnDestroy{
  jobStatus(j:any){this.api.patch(`/api/v1/jobs/${j.id}/status`,{},{value:j.status==='OPEN'?'CLOSED':'OPEN'}).subscribe({next:()=>this.load(),error:e=>this.ko(e)})}
  toggleApplicants(j:any){
   if(this.openJob===j.id){this.openJob=null;return}
-  this.openJob=j.id;this.applicants=[];
-  this.api.get<any[]>(`/api/v1/jobs/${j.id}/applications`).subscribe({next:x=>this.applicants=x,error:e=>this.ko(e)});
+  this.openJob=j.id;this.applicants=[];this.applicantsLoaded=false;this.stageFilter='';
+  this.api.get<any[]>(`/api/v1/jobs/${j.id}/applications`).subscribe({next:x=>{this.applicants=x;this.applicantsLoaded=true;this.recount()},error:e=>{this.applicantsLoaded=true;this.ko(e)}});
  }
+ /** Offer tracking: per-stage counts come from the server (stageCounts) and are recomputed locally once the list is open. */
+ stageOf(j:any,s:string){return j?.stageCounts?.[s]||0}
+ totalStage(s:string){return this.jobs.reduce((n,j)=>n+(s?this.stageOf(j,s):(j.applicationsCount||0)),0)}
+ openJobsCount(){return this.jobs.filter(j=>j.status==='OPEN').length}
+ shownApplicants(){return this.stageFilter?this.applicants.filter(a=>a.status===this.stageFilter):this.applicants}
+ recount(){
+  const j=this.jobs.find(x=>x.id===this.openJob);if(!j)return;
+  const c:{[k:string]:number}={};for(const a of this.applicants)c[a.status]=(c[a.status]||0)+1;
+  j.stageCounts=c;j.applicationsCount=this.applicants.length;
+ }
+ letterBusy:string|null=null;
+ /** Teacher attaches or replaces the PDF cover letter of an application. */
+ attachLetter(a:any,ev:Event){
+  const input=ev.target as HTMLInputElement;const file=input.files?.[0];input.value='';
+  if(!file)return;
+  if(!(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf'))){this.error='La lettre doit être un fichier PDF.';return}
+  if(file.size>5*1024*1024){this.error='La lettre dépasse 5 Mo. Compressez-la puis réessayez.';return}
+  const form=new FormData();form.append('file',file,file.name);this.letterBusy=a.id;this.error='';
+  this.api.upload<any>(`/api/v1/jobs/applications/${a.id}/letter`,form).subscribe({
+   next:x=>{this.letterBusy=null;a.coverLetterName=x?.coverLetterName||file.name;this.ok('Lettre de motivation jointe : l’école peut la consulter.')},
+   error:e=>{this.letterBusy=null;this.ko(e)}});
+ }
+ viewLetter(a:any){if(a?.coverLetterName)this.api.openPdf(`/api/v1/jobs/applications/${a.id}/letter`)}
  /** Interview and hiring need details (date, time, place / start date), so they open a form instead of saving at once. */
  applicationStatus(a:any,status:string,sel?:HTMLSelectElement){
   if(status==='INTERVIEW'||status==='HIRED'){if(sel)sel.value=a.status;if(status==='INTERVIEW')this.openPlan(a);else this.openHire(a);return}
-  this.api.patch(`/api/v1/jobs/applications/${a.id}`,{},{status}).subscribe({next:(x:any)=>{Object.assign(a,x);this.ok('Candidature mise à jour, le candidat est notifié.')},error:e=>{if(sel)sel.value=a.status;this.ko(e)}});
+  this.api.patch(`/api/v1/jobs/applications/${a.id}`,{},{status}).subscribe({next:(x:any)=>{Object.assign(a,x);this.recount();this.ok('Candidature mise à jour, le candidat est notifié.')},error:e=>{if(sel)sel.value=a.status;this.ko(e)}});
  }
  today=new Date().toISOString().slice(0,10);
  planFor:string|null=null;plan:any={};hireFor:string|null=null;startDate='';
@@ -643,13 +688,13 @@ export class DashboardComponent implements OnInit,OnDestroy{
   const at=new Date(`${this.plan.date}T${this.plan.time}`);
   this.busy=true;
   this.api.put<any>(`/api/v1/jobs/applications/${a.id}/interview`,{at:at.toISOString(),mode:this.plan.mode,place:this.plan.place,note:this.plan.note}).subscribe({
-   next:x=>{this.busy=false;Object.assign(a,x);this.planFor=null;this.ok('Invitation envoyée : l’enseignant est prévenu et peut confirmer depuis KalanLink.')},
+   next:x=>{this.busy=false;Object.assign(a,x);this.recount();this.planFor=null;this.ok('Invitation envoyée : l’enseignant est prévenu et peut confirmer depuis KalanLink.')},
    error:e=>{this.busy=false;this.ko(e)}});
  }
  sendHire(a:any){
   this.busy=true;
   this.api.patch<any>(`/api/v1/jobs/applications/${a.id}`,{},{status:'HIRED',startDate:this.startDate||undefined}).subscribe({
-   next:x=>{this.busy=false;Object.assign(a,x);this.hireFor=null;this.ok('Recrutement enregistré : un message de félicitations a été envoyé à l’enseignant.')},
+   next:x=>{this.busy=false;Object.assign(a,x);this.recount();this.hireFor=null;this.ok('Recrutement enregistré : un message de félicitations a été envoyé à l’enseignant.')},
    error:e=>{this.busy=false;this.ko(e)}});
  }
  answerInterview(a:any,response:string){

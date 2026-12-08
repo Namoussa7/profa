@@ -10,7 +10,8 @@ import com.profa.security.CurrentUser;
 import com.profa.teacher.TeacherProfile;
 import com.profa.teacher.TeacherRepository;
 import com.profa.user.UserNames;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -33,10 +34,12 @@ public class JobController {
     final UserNames names;
     final BillingService billing;
     final MessagingService messaging;
+    final ApplicationLetterRepository letters;
 
     public JobController(JobRepository j, ApplicationRepository a, SchoolRepository s, TeacherRepository t,
-                         NotificationService n, UserNames names, BillingService billing, MessagingService messaging) {
-        jobs = j; apps = a; schools = s; teachers = t; notifications = n; this.names = names; this.billing = billing; this.messaging = messaging;
+                         NotificationService n, UserNames names, BillingService billing, MessagingService messaging,
+                         ApplicationLetterRepository letters) {
+        jobs = j; apps = a; schools = s; teachers = t; notifications = n; this.names = names; this.billing = billing; this.messaging = messaging; this.letters = letters;
     }
 
     private JobOffer withSchool(JobOffer j) {
@@ -81,7 +84,12 @@ public class JobController {
     @PreAuthorize("hasRole('SCHOOL')")
     public List<JobOffer> mine(Authentication a) {
         List<JobOffer> list = jobs.findBySchoolIdOrderByCreatedAtDesc(CurrentUser.id(a));
-        list.forEach(j -> j.setApplicationsCount(apps.countByJobId(j.getId())));
+        list.forEach(j -> {
+            Map<String, Long> stages = new LinkedHashMap<>();
+            for (Application x : apps.findByJobId(j.getId())) stages.merge(x.getStatus() == null ? "NEW" : x.getStatus(), 1L, Long::sum);
+            j.setStageCounts(stages);
+            j.setApplicationsCount(stages.values().stream().mapToLong(Long::longValue).sum());
+        });
         return list;
     }
 
@@ -276,6 +284,47 @@ public class JobController {
                         + (note == null ? "" : "\n" + note)
                 : "Je ne suis pas disponible le " + when(x.getInterviewAt()) + ". Mes disponibilités : " + note);
         return withNames(saved, j);
+    }
+
+    static final long LETTER_MAX_BYTES = 5L * 1024 * 1024;
+
+    /** The teacher attaches (or replaces) a PDF cover letter to one of their applications. */
+    @PostMapping(value = "/applications/{id}/letter", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('TEACHER')")
+    public Application uploadLetter(Authentication a, @PathVariable UUID id, @RequestParam("file") MultipartFile file) {
+        Application x = apps.findById(id).orElseThrow(() -> CurrentUser.notFound("Candidature"));
+        if (!CurrentUser.id(a).equals(x.getTeacherId())) throw CurrentUser.forbidden();
+        if (file == null || file.isEmpty()) throw CurrentUser.badRequest("Fichier manquant");
+        if (file.getSize() > LETTER_MAX_BYTES) throw CurrentUser.badRequest("Fichier trop volumineux (5 Mo maximum)");
+        byte[] data;
+        try { data = file.getBytes(); } catch (java.io.IOException e) { throw CurrentUser.badRequest("Fichier illisible"); }
+        if (data.length < 5 || !new String(data, 0, 5, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-"))
+            throw CurrentUser.badRequest("La lettre de motivation doit être un fichier PDF");
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().replaceAll("[\\\\/\\r\\n]", "").trim();
+        if (name.isBlank()) name = "lettre-de-motivation.pdf";
+        if (!name.toLowerCase(Locale.ROOT).endsWith(".pdf")) name += ".pdf";
+        if (name.length() > 200) name = name.substring(name.length() - 200);
+        letters.save(new ApplicationLetter(x.getId(), data));
+        x.setCoverLetterName(name);
+        Application saved = apps.save(x);
+        return jobs.findById(saved.getJobId()).map(j -> withNames(saved, j)).orElse(saved);
+    }
+
+    /** The PDF cover letter: readable by the teacher who sent it, the school that owns the offer and the admin. */
+    @GetMapping("/applications/{id}/letter")
+    @PreAuthorize("hasAnyRole('TEACHER','SCHOOL','ADMIN')")
+    public ResponseEntity<byte[]> letter(Authentication a, @PathVariable UUID id) {
+        Application x = apps.findById(id).orElseThrow(() -> CurrentUser.notFound("Candidature"));
+        if (!CurrentUser.id(a).equals(x.getTeacherId())) ownedJob(a, x);
+        ApplicationLetter l = letters.findById(id).orElseThrow(() -> CurrentUser.notFound("Lettre de motivation"));
+        String name = x.getCoverLetterName() == null ? "lettre-de-motivation.pdf" : x.getCoverLetterName();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(name, java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(l.getData());
     }
 
     private JobOffer ownedJob(Authentication a, Application x) {

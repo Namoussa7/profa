@@ -25,6 +25,8 @@ public class JobOffer {
     @Transient Long applicationsCount;
     /** Offer of a Premium school: shown first with an « À la une » badge. */
     @Transient Boolean featured;
+    /** School view: number of applications at each stage (NEW, REVIEWING, …). */
+    @Transient Map<String, Long> stageCounts;
 
     public UUID getId(){return id;}
     public UUID getSchoolId(){return schoolId;} public void setSchoolId(UUID v){schoolId=v;}
@@ -40,5 +42,6 @@ public class JobOffer {
     public Instant getCreatedAt(){return createdAt;}
     public String getSchoolName(){return schoolName;} public void setSchoolName(String v){schoolName=v;}
     public Boolean getFeatured(){return featured;} public void setFeatured(Boolean v){featured=v;}
+    public Map<String, Long> getStageCounts(){return stageCounts;} public void setStageCounts(Map<String, Long> v){stageCounts=v;}
     public Long getApplicationsCount(){return applicationsCount;} public void setApplicationsCount(Long v){applicationsCount=v;}
 }

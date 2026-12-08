@@ -1297,3 +1297,25 @@ html,body{overscroll-behavior:none}
 
 /* Dashboard: no scroll jump when the pinned header shrinks (stops the shaking) */
 html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
+/* Offer tracking space (school dashboard) */
+.track-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+.track-sum>div{border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.track-sum b{font-size:22px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.track-sum small{color:var(--muted);font-size:12px}
+.track-sum .todo{border-color:var(--accent);background:var(--accent-50)}
+.track-sum .won b{color:var(--ok)}
+@media (max-width:720px){.track-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.track-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage-bar{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.stage-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.stage-pill b{font-variant-numeric:tabular-nums}
+.stage-pill.st-NEW{background:var(--accent-50);border-color:var(--accent);color:var(--warn)}
+.stage-pill.st-INTERVIEW,.stage-pill.st-SHORTLISTED{background:var(--primary-50);border-color:var(--primary-100);color:var(--primary)}
+.stage-pill.st-HIRED{background:var(--ok-50);border-color:var(--ok);color:var(--ok)}
+.stage-pill.st-REJECTED{color:var(--muted)}
+.stage-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.stage-chips .chip{padding:6px 12px;font-size:12.5px}
+.stage-chips .chip b{font-variant-numeric:tabular-nums;opacity:.8}
+.letter-line{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.letter-line .text-link{display:inline-flex;align-items:center;gap:4px;font-size:12.5px}
+.file-link{cursor:pointer}

@@ -63,6 +63,8 @@ import {CITIES,CONTRACTS,LEVELS,SUBJECTS} from '../core/labels';
        @else{
          <form class="stack" (ngSubmit)="apply()">
            <label>Lettre de motivation <span class="optional">(recommandé)</span><textarea name="cover" rows="5" [(ngModel)]="cover" placeholder="Présentez votre expérience, vos diplômes et votre motivation…"></textarea></label>
+           <label>Joindre ma lettre en PDF <span class="optional">(facultatif, 5 Mo max)</span><input type="file" name="letterFile" accept="application/pdf,.pdf" (change)="pickLetter($event)"></label>
+           @if(letterFile){<small class="muted">{{letterFile.name}}</small>}
            <button class="btn full" [disabled]="busy">Postuler à cette offre</button>
          </form>
        }
@@ -95,15 +97,31 @@ export class JobsComponent implements OnInit{
  SUBJECTS=SUBJECTS;CITIES=CITIES;CONTRACTS=CONTRACTS;LEVELS=LEVELS;
  jobs:any[]=[];error='';f:any={q:'',subject:'',city:'',contractType:''};
  selected:any=null;cover='';applied=false;busy=false;modalError='';
+ letterFile:File|null=null;
  publishing=false;job:any={contractType:'CDI'};
 
  ngOnInit(){if(this.auth.isLogged())this.load()}
  load(){this.api.get<any[]>('/api/v1/jobs',this.f).subscribe({next:x=>this.jobs=x,error:()=>this.error='Impossible de charger les offres.'})}
- open(j:any){this.selected=j;this.cover='';this.applied=false;this.modalError=''}
+ open(j:any){this.selected=j;this.cover='';this.letterFile=null;this.applied=false;this.modalError=''}
  close(){this.selected=null}
+ pickLetter(ev:Event){
+  const input=ev.target as HTMLInputElement;const file=input.files?.[0]||null;this.modalError='';
+  if(file&&!(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf'))){input.value='';this.letterFile=null;this.modalError='La lettre doit être un fichier PDF.';return}
+  if(file&&file.size>5*1024*1024){input.value='';this.letterFile=null;this.modalError='La lettre dépasse 5 Mo. Compressez-la puis réessayez.';return}
+  this.letterFile=file;
+ }
+ /** Sends the application, then attaches the PDF letter if one was chosen. */
  apply(){
   this.busy=true;this.modalError='';
-  this.api.post(`/api/v1/jobs/${this.selected.id}/apply`,{coverLetter:this.cover}).subscribe({next:()=>{this.applied=true;this.busy=false},error:e=>{this.modalError=errorMessage(e);this.busy=false}});
+  this.api.post<any>(`/api/v1/jobs/${this.selected.id}/apply`,{coverLetter:this.cover}).subscribe({
+   next:res=>{
+    if(!this.letterFile||!res?.id){this.applied=true;this.busy=false;return}
+    const form=new FormData();form.append('file',this.letterFile,this.letterFile.name);
+    this.api.upload<any>(`/api/v1/jobs/applications/${res.id}/letter`,form).subscribe({
+     next:()=>{this.applied=true;this.busy=false},
+     error:e=>{this.applied=true;this.busy=false;this.modalError='Candidature envoyée, mais la lettre PDF n’a pas pu être jointe : '+errorMessage(e)+' Vous pourrez la joindre depuis votre espace.'}});
+   },
+   error:e=>{this.modalError=errorMessage(e);this.busy=false}});
  }
  startPublish(){
   if(!this.auth.isLogged()){this.router.navigate(['/inscription'],{queryParams:{role:'SCHOOL'}});return}

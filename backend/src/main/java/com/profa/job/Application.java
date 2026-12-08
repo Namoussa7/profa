@@ -14,6 +14,8 @@ public class Application {
     /** NEW, REVIEWING, SHORTLISTED, INTERVIEW, HIRED, REJECTED. */
     String status = "NEW";
     String coverLetter;
+    /** File name of the PDF cover letter, null when none was attached. */
+    String coverLetterName;
     Instant createdAt = Instant.now();
 
     /** Interview planned by the school (status INTERVIEW). */
@@ -41,6 +43,7 @@ public class Application {
     public UUID getTeacherId(){return teacherId;} public void setTeacherId(UUID v){teacherId=v;}
     public String getStatus(){return status;} public void setStatus(String v){status=v;}
     public String getCoverLetter(){return coverLetter;} public void setCoverLetter(String v){coverLetter=v;}
+    public String getCoverLetterName(){return coverLetterName;} public void setCoverLetterName(String v){coverLetterName=v;}
     public Instant getCreatedAt(){return createdAt;}
     public Instant getInterviewAt(){return interviewAt;} public void setInterviewAt(Instant v){interviewAt=v;}
     public String getInterviewMode(){return interviewMode;} public void setInterviewMode(String v){interviewMode=v;}
