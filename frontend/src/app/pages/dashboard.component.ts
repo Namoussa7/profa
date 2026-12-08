@@ -277,22 +277,20 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    <article id="offres" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes offres d’emploi</h3><small>Publiez, fermez et suivez vos recrutements</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
      @if(jobs.length){
-       <div class="track-sum" aria-label="Suivi de vos recrutements">
-         <div><b>{{openJobsCount()}}</b><small>Offre(s) ouverte(s)</small></div>
-         <div><b>{{totalStage('')}}</b><small>Candidatures</small></div>
-         <div class="todo"><b>{{totalStage('NEW')}}</b><small>À traiter</small></div>
-         <div><b>{{totalStage('INTERVIEW')}}</b><small>Entretiens</small></div>
-         <div class="won"><b>{{totalStage('HIRED')}}</b><small>Recrutés</small></div>
-       </div>
+       <dl class="track-sum" aria-label="Suivi de vos recrutements">
+         <div><dt>Offres ouvertes</dt><dd>{{openJobsCount()}}</dd></div>
+         <div><dt>Candidatures</dt><dd>{{totalStage('')}}</dd></div>
+         <div [class.ts-alert]="totalStage('NEW')>0"><dt>À traiter</dt><dd>{{totalStage('NEW')}}</dd></div>
+         <div><dt>Entretiens</dt><dd>{{totalStage('INTERVIEW')}}</dd></div>
+         <div class="ts-won"><dt>Recrutés</dt><dd>{{totalStage('HIRED')}}</dd></div>
+       </dl>
      }
      @for(j of jobs;track j.id){
        <div class="row-item">
-         <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small></div>
-         <div class="row-tags"><span class="status" [class]="sc(j.status)">{{L(STATUS,j.status)}}</span><b>{{j.applicationsCount||0}} candidature(s)</b></div>
-         <div class="row-actions"><button class="btn small" (click)="toggleApplicants(j)">{{openJob===j.id?'Masquer':'Suivre les candidatures'}}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
-         @if(j.applicationsCount){
-           <div class="stage-bar">@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="stage-pill" [class]="'st-'+s">{{STAGE_LABELS[s]}} <b>{{stageOf(j,s)}}</b></span>}}</div>
-         }
+         <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small>
+           <small class="stage-line">@if(j.applicationsCount){<span class="sl-total">{{j.applicationsCount}} candidature{{j.applicationsCount>1?'s':''}}</span>@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="sl-item" [class]="'sl-item st-'+s">{{STAGE_LABELS[s]}} {{stageOf(j,s)}}</span>}}}@else{<span>Aucune candidature pour l’instant</span>}</small></div>
+         <div class="row-tags"><span class="status" [class]="sc(j.status)">{{L(STATUS,j.status)}}</span></div>
+         <div class="row-actions"><button class="btn small" (click)="toggleApplicants(j)">{{openJob===j.id?'Masquer':'Candidatures'}}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
          @if(openJob===j.id){
            <div class="applicants">
              <div class="stage-chips" role="group" aria-label="Filtrer par étape">
