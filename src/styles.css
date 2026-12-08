@@ -1324,11 +1324,6 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
 .app-archive{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line-2)}
 .archive-toggle{font-size:13px}
 .app-row.archived{opacity:.85}
-/* Admin: horizontal tabs, same look as the user dashboard */
-.admin-shell.tabs-layout{grid-template-columns:minmax(0,1fr)}
-.admin-sec-tabs{position:sticky;top:64px;z-index:20;background:var(--bg)}
-.admin-sec-tabs .tab-sep{flex:0 0 1px;align-self:center;height:18px;background:var(--line-2);margin:0 6px}
-@media (max-width:900px){.admin-sec-tabs{top:56px}}
 /* Date filter (lists) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .date-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
