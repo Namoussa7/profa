@@ -6,6 +6,8 @@ import {Component,HostListener,inject,OnInit,OnDestroy} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {DomSanitizer,SafeResourceUrl} from '@angular/platform-browser';
 import {FormsModule} from '@angular/forms';
+import {forkJoin,of} from 'rxjs';
+import {catchError,map} from 'rxjs/operators';
 import {ActivatedRoute,Router,RouterLink} from '@angular/router';
 import {ApiService,errorMessage} from '../core/api.service';
 import {AuthService} from '../core/auth/auth.service';
@@ -277,80 +279,89 @@ function bars(v:number[]){const m=Math.max(1,...v);return v.map(n=>Math.max(14,n
    }
    }
 
+   @if(role==='SCHOOL'&&show('recrutement')){
+   <article id="recrutement" class="card block">
+     <div class="section-row"><div><h3><span class="h-ic"><app-icon name="users" [size]="18"/></span>Recrutement</h3><small>Toutes vos candidatures, de la réception à l’embauche</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
+     <ol class="pipe-steps" aria-label="Étapes du recrutement">
+       @for(s of PIPE_STEPS;track s;let i=$index){<li><button type="button" [class.on]="pipeView()===s" [class.alert]="s==='NEW'&&stepCount(s)>0" [class.won]="s==='HIRED'" [attr.aria-pressed]="pipeView()===s" (click)="pipeStage=pipeView()===s?'ACTIVE':s"><span class="ps-top"><span class="ps-n">{{i+1}}</span>{{STEP_LABELS[s]}}</span><strong>{{stepCount(s)}}</strong><small>{{STEP_HINTS[s]}}</small></button></li>}
+     </ol>
+     <div class="pipe-tools">
+       <div class="view-tabs" role="group" aria-label="Afficher">
+         <button type="button" [attr.aria-pressed]="pipeView()==='ACTIVE'" (click)="pipeStage='ACTIVE'">En cours<b>{{activeCount()}}</b></button>
+         <button type="button" [attr.aria-pressed]="pipeView()==='REJECTED'" (click)="pipeStage='REJECTED'">Non retenus<b>{{stepCount('REJECTED')}}</b></button>
+         <button type="button" [attr.aria-pressed]="pipeView()==='ALL'" (click)="pipeStage='ALL'">Toutes<b>{{pipeBase().length}}</b></button>
+       </div>
+       <div class="pipe-filters">
+         <select [(ngModel)]="pipeJob" aria-label="Offre"><option value="">Toutes les offres</option>@for(j of jobs;track j.id){<option [value]="j.id">{{j.title}}{{j.status==='CLOSED'?' (fermée)':''}}</option>}</select>
+         <input type="search" [(ngModel)]="pipeQ" placeholder="Rechercher un candidat" aria-label="Rechercher un candidat">
+         <app-date-filter label="Date de candidature" (rangeChange)="setRange('recrutement',$event)"/>
+       </div>
+     </div>
+     @if(!pipeLoaded){<p class="muted small">Chargement des candidatures…</p>}
+     @else if(!pipe.length){<p class="empty-inline">Aucune candidature reçue pour l’instant. Les enseignants qui postulent à vos offres apparaîtront ici. <a class="text-link" routerLink="/emplois">Publier une offre <app-icon name="arrow" [size]="14"/></a></p>}
+     @else{
+       <div class="pipe-list">
+       @for(a of pipeList();track a.id){
+         <div class="row-item compact app-row">
+           <div class="row-main"><strong>{{a.teacherName}} <span class="pipe-badge" [class]="'pipe-badge st-'+a.status">{{STEP_LABELS[a.status]}}</span></strong><small><b>{{a.jobTitle}}</b> · reçue le {{a.createdAt | date:'d MMM y'}}@if(a.status==='NEW'){ · <span class="wait" [class.late]="waitDays(a)>=7">{{waitLabel(a)}}</span>}</small>@if(a.coverLetter){<small class="note">« {{a.coverLetter}} »</small>}</div>
+           <div class="pipe-next">@switch(a.status){@case('NEW'){<button type="button" class="btn small" (click)="applicationStatus(a,'REVIEWING')">Mettre à l’étude</button>}@case('REVIEWING'){<button type="button" class="btn small" (click)="applicationStatus(a,'SHORTLISTED')">Présélectionner</button>}@case('SHORTLISTED'){<button type="button" class="btn small" (click)="openPlan(a)"><app-icon name="calendar" [size]="16"/>Planifier l’entretien</button>}@case('INTERVIEW'){@if(!a.interviewAt&&hireFor!==a.id){<button type="button" class="btn small" (click)="openHire(a)"><app-icon name="check" [size]="16"/>Recruter</button>}}}@if(a.status!=='HIRED'&&a.status!=='REJECTED'){<button type="button" class="btn small ghost" (click)="reject(a)">Ne pas retenir</button>}</div>
+           <select #sel class="pipe-select" [ngModel]="a.status" (ngModelChange)="applicationStatus(a,$event,sel)" aria-label="Changer l’étape de la candidature" title="Changer l’étape">@for(s of APP_STATUSES;track s){<option [value]="s">{{L(STATUS,s)}}</option>}</select>
+           <div class="row-actions"><button class="btn small" (click)="viewCv(a.teacherId)"><app-icon name="file" [size]="16"/>CV</button>@if(a.coverLetterName){<button class="btn small ghost" (click)="viewLetter(a)" [attr.aria-label]="'Lettre de motivation de '+a.teacherName"><app-icon name="file" [size]="16"/>Lettre</button>}@if(a.teacherProfileId){<a class="btn small ghost" [routerLink]="['/enseignants',a.teacherProfileId]">Profil</a>}<button class="btn small ghost" (click)="message(a.teacherId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button></div>
+           @if(a.interviewAt&&a.status==='INTERVIEW'&&planFor!==a.id){
+             <div class="app-card">
+               <strong class="card-title"><app-icon name="calendar" [size]="18"/>Entretien le {{a.interviewAt | date:"EEEE d MMMM y 'à' HH'h'mm"}}</strong>
+               <p><app-icon name="pin" [size]="14"/> {{a.interviewPlace}}</p>
+               <p class="small">@if(a.interviewResponse==='ACCEPTED'){<span class="ok-text">✓ Présence confirmée par l’enseignant</span>}@else if(a.interviewResponse==='RESCHEDULE'){<span>Autre créneau demandé : « {{a.interviewResponseNote}} »</span>}@else{<span class="muted">En attente de confirmation de l’enseignant</span>}</p>
+               <div class="row-actions"><button type="button" class="btn small ghost" (click)="openPlan(a)">Modifier l’entretien</button><button type="button" class="btn small" (click)="openHire(a)"><app-icon name="check" [size]="16"/>Recruter</button></div>
+             </div>
+           }
+           @if(planFor===a.id){
+             <form class="app-card plan-form" (ngSubmit)="sendPlan(a)">
+               <strong>Planifier l’entretien avec {{a.teacherName}}</strong>
+               <div class="plan-grid">
+                 <label>Date<input type="date" name="pd" [(ngModel)]="plan.date" [min]="today" required></label>
+                 <label>Heure<input type="time" name="pt" [(ngModel)]="plan.time" required></label>
+               </div>
+               <fieldset class="who-row"><legend>Lieu</legend>
+                 <label><input type="radio" name="pm" value="SCHOOL" [(ngModel)]="plan.mode">Dans nos locaux</label>
+                 <label><input type="radio" name="pm" value="OTHER" [(ngModel)]="plan.mode">Autre lieu</label>
+                 <label><input type="radio" name="pm" value="ONLINE" [(ngModel)]="plan.mode">En ligne</label>
+               </fieldset>
+               @if(plan.mode==='SCHOOL'){<p class="hint">L’adresse de votre fiche école est indiquée à l’enseignant.</p>}
+               @if(plan.mode==='OTHER'){<input name="pp" [(ngModel)]="plan.place" placeholder="Adresse ou lieu de l’entretien" maxlength="300" required>}
+               @if(plan.mode==='ONLINE'){<p class="hint">Partagez le lien de l’appel vidéo dans la messagerie KalanLink le jour de l’entretien.</p>}
+               <textarea name="pn" rows="2" [(ngModel)]="plan.note" placeholder="À apporter, personne à demander… (facultatif)"></textarea>
+               <p class="hint">Les numéros et e-mails sont masqués : l’enseignant confirme ou propose un autre créneau depuis KalanLink.</p>
+               <div class="save-row"><button type="button" class="text-link" (click)="planFor=null">Annuler</button><button class="btn small" [disabled]="busy">Envoyer l’invitation</button></div>
+             </form>
+           }
+           @if(hireFor===a.id){
+             <form class="app-card plan-form" (ngSubmit)="sendHire(a)">
+               <strong>Recruter {{a.teacherName}}</strong>
+               <label>Date de prise de poste (facultatif)<input type="date" name="sd" [(ngModel)]="startDate" [min]="today"></label>
+               <p class="hint">L’enseignant reçoit un message de félicitations et vous poursuivez les échanges dans la messagerie KalanLink.</p>
+               <div class="save-row"><button type="button" class="text-link" (click)="hireFor=null">Annuler</button><button class="btn small" [disabled]="busy">Confirmer le recrutement</button></div>
+             </form>
+           }
+           @if(a.status==='HIRED'){<div class="app-card hired"><strong class="card-title"><app-icon name="check" [size]="18"/>Recruté(e)@if(a.startDate){ · prise de poste le {{a.startDate | date:'d MMM y'}}}</strong></div>}
+         </div>
+       } @empty {<p class="empty-inline">{{pipeEmpty()}}</p>}
+       </div>
+     }
+   </article>
+   }
+
    @if(role==='SCHOOL'&&show('offres')){
    <article id="offres" class="card block">
      <div class="section-row"><div><h3><span class="h-ic"><app-icon name="briefcase" [size]="18"/></span>Mes offres d’emploi</h3><small>Publiez, fermez et suivez vos recrutements</small></div><a class="btn small" routerLink="/emplois">+ Publier une offre</a></div>
-     @if(jobs.length){
-       <dl class="track-sum" aria-label="Suivi de vos recrutements">
-         <div><dt>Offres ouvertes</dt><dd>{{openJobsCount()}}</dd></div>
-         <div><dt>Candidatures</dt><dd>{{totalStage('')}}</dd></div>
-         <div [class.ts-alert]="totalStage('NEW')>0"><dt>À traiter</dt><dd>{{totalStage('NEW')}}</dd></div>
-         <div><dt>Entretiens</dt><dd>{{totalStage('INTERVIEW')}}</dd></div>
-         <div class="ts-won"><dt>Recrutés</dt><dd>{{totalStage('HIRED')}}</dd></div>
-       </dl>
-     }
+     @if(totalStage('')){<div class="pipe-banner" [class.alert]="totalStage('NEW')>0"><app-icon name="users" [size]="18"/><span>@if(totalStage('NEW')){<strong>{{totalStage('NEW')}} candidature{{totalStage('NEW')>1?'s':''}} à traiter</strong> · }{{totalStage('')}} reçue{{totalStage('')>1?'s':''}} au total</span><button type="button" class="text-link" (click)="openPipeline()">Ouvrir le recrutement <app-icon name="arrow" [size]="14"/></button></div>}
      @if(jobs.length){<div class="list-tools"><div class="view-tabs" role="group" aria-label="Afficher">@for(o of VIEWS.offres;track o.v){<button type="button" [attr.aria-pressed]="viewOf('offres')===o.v" (click)="setView('offres',o.v)">{{o.l}}<b>{{countView('offres',o.v)}}</b></button>}</div><app-date-filter label="Date de publication" (rangeChange)="setRange('offres',$event)"/></div>}
      @for(j of shown('offres');track j.id){
        <div class="row-item">
          <div class="row-main"><strong>{{j.title}}</strong><small>{{j.subject||'—'}} · {{j.city||'Mali'}} · publiée le {{j.createdAt | date:'d MMM y'}}</small>
            <small class="stage-line">@if(j.applicationsCount){<span class="sl-total">{{j.applicationsCount}} candidature{{j.applicationsCount>1?'s':''}}</span>@for(s of APP_STATUSES;track s){@if(stageOf(j,s)){<span class="sl-item" [class]="'sl-item st-'+s">{{STAGE_LABELS[s]}} {{stageOf(j,s)}}</span>}}}@else{<span>Aucune candidature pour l’instant</span>}</small></div>
          <div class="row-tags"><span class="status" [class]="sc(j.status)">{{L(STATUS,j.status)}}</span></div>
-         <div class="row-actions"><button class="btn small" (click)="toggleApplicants(j)">{{openJob===j.id?'Masquer':'Candidatures'}}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
-         @if(openJob===j.id){
-           <div class="applicants">
-             <div class="stage-chips" role="group" aria-label="Filtrer par étape">
-               <button type="button" class="chip" [class.on]="!stageFilter" (click)="stageFilter=''">Toutes <b>{{applicants.length}}</b></button>
-               @for(s of APP_STATUSES;track s){<button type="button" class="chip" [class.on]="stageFilter===s" (click)="stageFilter=s">{{STAGE_LABELS[s]}} <b>{{stageOf(j,s)}}</b></button>}
-             </div>
-             @if(!applicantsLoaded){<p class="muted small">Chargement des candidatures…</p>}
-             @else if(!applicants.length){<p class="muted small">Aucune candidature pour l’instant. Les enseignants qui postulent apparaîtront ici.</p>}
-             @else if(!shownApplicants().length){<p class="muted small">Aucune candidature à cette étape.</p>}
-             @for(a of shownApplicants();track a.id){
-               <div class="row-item compact app-row">
-                 <div class="row-main"><strong>{{a.teacherName}}</strong><small>{{a.createdAt | date:'d MMM y'}}</small>@if(a.coverLetter){<small class="note">« {{a.coverLetter}} »</small>}</div>
-                 <select #sel [ngModel]="a.status" (ngModelChange)="applicationStatus(a,$event,sel)" aria-label="Statut de la candidature">@for(s of APP_STATUSES;track s){<option [value]="s">{{L(STATUS,s)}}</option>}</select>
-                 <div class="row-actions"><button class="btn small" (click)="viewCv(a.teacherId)"><app-icon name="file" [size]="16"/>CV</button>@if(a.coverLetterName){<button class="btn small ghost" (click)="viewLetter(a)" [attr.aria-label]="'Lettre de motivation de '+a.teacherName"><app-icon name="file" [size]="16"/>Lettre</button>}@if(a.teacherProfileId){<a class="btn small ghost" [routerLink]="['/enseignants',a.teacherProfileId]">Profil</a>}<button class="btn small ghost" (click)="message(a.teacherId)" aria-label="Envoyer un message"><app-icon name="message" [size]="16"/></button></div>
-                 @if(a.interviewAt&&a.status==='INTERVIEW'&&planFor!==a.id){
-                   <div class="app-card">
-                     <strong class="card-title"><app-icon name="calendar" [size]="18"/>Entretien le {{a.interviewAt | date:"EEEE d MMMM y 'à' HH'h'mm"}}</strong>
-                     <p><app-icon name="pin" [size]="14"/> {{a.interviewPlace}}</p>
-                     <p class="small">@if(a.interviewResponse==='ACCEPTED'){<span class="ok-text">✓ Présence confirmée par l’enseignant</span>}@else if(a.interviewResponse==='RESCHEDULE'){<span>Autre créneau demandé : « {{a.interviewResponseNote}} »</span>}@else{<span class="muted">En attente de confirmation de l’enseignant</span>}</p>
-                     <div class="row-actions"><button type="button" class="btn small ghost" (click)="openPlan(a)">Modifier l’entretien</button><button type="button" class="btn small" (click)="openHire(a)"><app-icon name="check" [size]="16"/>Recruter</button></div>
-                   </div>
-                 }
-                 @if(planFor===a.id){
-                   <form class="app-card plan-form" (ngSubmit)="sendPlan(a)">
-                     <strong>Planifier l’entretien avec {{a.teacherName}}</strong>
-                     <div class="plan-grid">
-                       <label>Date<input type="date" name="pd" [(ngModel)]="plan.date" [min]="today" required></label>
-                       <label>Heure<input type="time" name="pt" [(ngModel)]="plan.time" required></label>
-                     </div>
-                     <fieldset class="who-row"><legend>Lieu</legend>
-                       <label><input type="radio" name="pm" value="SCHOOL" [(ngModel)]="plan.mode">Dans nos locaux</label>
-                       <label><input type="radio" name="pm" value="OTHER" [(ngModel)]="plan.mode">Autre lieu</label>
-                       <label><input type="radio" name="pm" value="ONLINE" [(ngModel)]="plan.mode">En ligne</label>
-                     </fieldset>
-                     @if(plan.mode==='SCHOOL'){<p class="hint">L’adresse de votre fiche école est indiquée à l’enseignant.</p>}
-                     @if(plan.mode==='OTHER'){<input name="pp" [(ngModel)]="plan.place" placeholder="Adresse ou lieu de l’entretien" maxlength="300" required>}
-                     @if(plan.mode==='ONLINE'){<p class="hint">Partagez le lien de l’appel vidéo dans la messagerie KalanLink le jour de l’entretien.</p>}
-                     <textarea name="pn" rows="2" [(ngModel)]="plan.note" placeholder="À apporter, personne à demander… (facultatif)"></textarea>
-                     <p class="hint">Les numéros et e-mails sont masqués : l’enseignant confirme ou propose un autre créneau depuis KalanLink.</p>
-                     <div class="save-row"><button type="button" class="text-link" (click)="planFor=null">Annuler</button><button class="btn small" [disabled]="busy">Envoyer l’invitation</button></div>
-                   </form>
-                 }
-                 @if(hireFor===a.id){
-                   <form class="app-card plan-form" (ngSubmit)="sendHire(a)">
-                     <strong>Recruter {{a.teacherName}}</strong>
-                     <label>Date de prise de poste (facultatif)<input type="date" name="sd" [(ngModel)]="startDate" [min]="today"></label>
-                     <p class="hint">L’enseignant reçoit un message de félicitations et vous poursuivez les échanges dans la messagerie KalanLink.</p>
-                     <div class="save-row"><button type="button" class="text-link" (click)="hireFor=null">Annuler</button><button class="btn small" [disabled]="busy">Confirmer le recrutement</button></div>
-                   </form>
-                 }
-                 @if(a.status==='HIRED'){<div class="app-card hired"><strong class="card-title"><app-icon name="check" [size]="18"/>Recruté(e)@if(a.startDate){ · prise de poste le {{a.startDate | date:'d MMM y'}}}</strong></div>}
-               </div>
-             } @empty {<p class="empty-inline">Pas encore de candidature.</p>}
-           </div>
-         }
+         <div class="row-actions"><button class="btn small" (click)="openPipeline(j)">Candidatures@if(stageOf(j,'NEW')){<b class="btn-count">{{stageOf(j,'NEW')}}</b>}</button><button class="btn small ghost" (click)="jobStatus(j)">{{j.status==='OPEN'?'Fermer':'Rouvrir'}}</button></div>
        </div>
      } @empty {@if(jobs.length){<p class="empty-inline">Aucune offre {{viewOf('offres')==='OPEN'?'ouverte':viewOf('offres')==='CLOSED'?'fermée':'publiée'}}{{hasRange('offres')?' sur cette période':''}}.</p>}@else{<p class="empty-inline">Aucune offre publiée. <a class="text-link" routerLink="/emplois">Publier votre première offre <app-icon name="arrow" [size]="14"/></a></p>}}
    </article>
@@ -409,7 +420,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
  STATUS=STATUS;MODES=MODES;PAY_METHODS=PAY_METHODS;DOC_TYPES=DOC_TYPES;APP_STATUSES=APP_STATUSES;L=label;sc=statusClass;
  payKeys=Object.keys(PAY_METHODS);optionalDocKeys=Object.keys(DOC_TYPES).filter(k=>!REQUIRED_DOCS.includes(k));REQUIRED_DOCS=REQUIRED_DOCS;
  role=this.auth.role();
- bookings:any[]=[];requests:any[]=[];favorites:any[]=[];documents:any[]=[];applications:any[]=[];jobs:any[]=[];applicants:any[]=[];
+ bookings:any[]=[];requests:any[]=[];favorites:any[]=[];documents:any[]=[];applications:any[]=[];jobs:any[]=[];
  profile:any=null;completion=0;unreadMessages=0;flash='';error='';
  payFor:string|null=null;payMethod='ORANGE_MONEY';reviewFor:string|null=null;review:any={};
  criteria=[
@@ -418,7 +429,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
   {key:'communication',label:'Communication',hint:'Donne des nouvelles, répond aux questions'},
   {key:'progress',label:'Progrès de l’élève',hint:'Résultats, confiance, autonomie'}];
  newReview(){return {rating:0,pedagogy:0,punctuality:0,communication:0,progress:0,wouldRecommend:null,reviewer:'PARENT',comment:''}}
- doc:any={type:'ID_CARD'};uploading:{[k:string]:boolean}={};docsLoaded=false;openJob:string|null=null;applicantsLoaded=false;stageFilter='';
+ doc:any={type:'ID_CARD'};uploading:{[k:string]:boolean}={};docsLoaded=false;
  STAGE_LABELS:{[k:string]:string}={NEW:'Nouvelles',REVIEWING:'À l’étude',SHORTLISTED:'Présélection',INTERVIEW:'Entretien',HIRED:'Recrutés',REJECTED:'Non retenus'};
 
  ngOnInit(){
@@ -467,7 +478,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
   if(this.role==='SCHOOL'){
    this.api.get<any>('/api/v1/schools/me').subscribe({next:p=>{this.profile=p;this.computeCompletion()},error:()=>{}});
    this.loadBilling();
-   this.api.get<any[]>('/api/v1/jobs/mine').subscribe({next:x=>this.jobs=x,error:e=>this.ko(e)});
+   this.api.get<any[]>('/api/v1/jobs/mine').subscribe({next:x=>{this.jobs=x;this.loadPipeline()},error:e=>this.ko(e)});
   }
  }
  earnings:any=null;billing:any=null;cert:any=null;
@@ -598,6 +609,7 @@ export class DashboardComponent implements OnInit,OnDestroy{
   }
   if(this.role==='SCHOOL'){
    out.push({id:'offres',label:'Offres',icon:'briefcase',badge:this.jobs.filter(j=>j.status==='OPEN').length});
+   out.push({id:'recrutement',label:'Recrutement',icon:'users',badge:this.totalStage('NEW'),alert:this.totalStage('NEW')>0});
    if(this.billing)out.push({id:'formule',label:'Formule',icon:'star'});
   }
   return out;
@@ -664,20 +676,46 @@ export class DashboardComponent implements OnInit,OnDestroy{
  }
  deleteDoc(d:any){if(!confirm('Supprimer ce document ?'))return;this.api.delete(`/api/v1/documents/${d.id}`).subscribe({next:()=>this.load(),error:e=>this.ko(e)})}
  jobStatus(j:any){this.api.patch(`/api/v1/jobs/${j.id}/status`,{},{value:j.status==='OPEN'?'CLOSED':'OPEN'}).subscribe({next:()=>this.load(),error:e=>this.ko(e)})}
- toggleApplicants(j:any){
-  if(this.openJob===j.id){this.openJob=null;return}
-  this.openJob=j.id;this.applicants=[];this.applicantsLoaded=false;this.stageFilter='';
-  this.api.get<any[]>(`/api/v1/jobs/${j.id}/applications`).subscribe({next:x=>{this.applicants=x;this.applicantsLoaded=true;this.recount()},error:e=>{this.applicantsLoaded=true;this.ko(e)}});
- }
  /** Offer tracking: per-stage counts come from the server (stageCounts) and are recomputed locally once the list is open. */
  stageOf(j:any,s:string){return j?.stageCounts?.[s]||0}
  totalStage(s:string){return this.jobs.reduce((n,j)=>n+(s?this.stageOf(j,s):(j.applicationsCount||0)),0)}
  openJobsCount(){return this.jobs.filter(j=>j.status==='OPEN').length}
- shownApplicants(){return this.stageFilter?this.applicants.filter(a=>a.status===this.stageFilter):this.applicants}
+ // ---- Recrutement: every application of every offer, step by step
+ pipe:any[]=[];pipeLoaded=false;pipeStage='ACTIVE';pipeJob='';pipeQ='';private pipeJobs=new Set<string>();
+ PIPE_STEPS=['NEW','REVIEWING','SHORTLISTED','INTERVIEW','HIRED'];
+ STEP_LABELS:{[k:string]:string}={NEW:'À traiter',REVIEWING:'À l’étude',SHORTLISTED:'Présélection',INTERVIEW:'Entretien',HIRED:'Recrutés',REJECTED:'Non retenu'};
+ STEP_HINTS:{[k:string]:string}={NEW:'Nouvelles candidatures',REVIEWING:'Dossiers en lecture',SHORTLISTED:'Candidats retenus',INTERVIEW:'Entretiens prévus',HIRED:'Enseignants embauchés'};
+ loadPipeline(){
+  const js=this.jobs.filter(j=>j.applicationsCount!==0);
+  if(!js.length){this.pipe=[];this.pipeLoaded=true;return}
+  forkJoin(js.map(j=>this.api.get<any[]>(`/api/v1/jobs/${j.id}/applications`).pipe(map(list=>{this.pipeJobs.add(j.id);return list}),catchError(()=>of([] as any[])))))
+   .subscribe(r=>{this.pipe=r.flat();this.pipeLoaded=true;this.recount()});
+ }
+ /** "Candidatures" on an offer opens the Recrutement tab on that offer. */
+ openPipeline(j?:any){this.pipeJob=j?.id||'';this.pipeStage='ACTIVE';this.pick('recrutement')}
+ private isActive(a:any){return a.status!=='HIRED'&&a.status!=='REJECTED'}
+ pipeBase():any[]{
+  const q=this.pipeQ.trim().toLowerCase();
+  return this.byDate(this.pipe,'recrutement','createdAt').filter(a=>(!this.pipeJob||a.jobId===this.pipeJob)&&(!q||(a.teacherName||'').toLowerCase().includes(q)||(a.jobTitle||'').toLowerCase().includes(q)));
+ }
+ stepCount(s:string){return this.pipeBase().filter(a=>a.status===s).length}
+ activeCount(){return this.pipeBase().filter(a=>this.isActive(a)).length}
+ /** Opens on what is in progress; when nothing is, shows everything rather than an empty list. */
+ pipeView(){return this.pipeStage==='ACTIVE'&&!this.activeCount()&&this.pipeBase().length?'ALL':this.pipeStage}
+ pipeList():any[]{
+  const v=this.pipeView(),order=(a:any)=>APP_STATUSES.indexOf(a.status),t=(a:any)=>new Date(a.createdAt).getTime();
+  const l=this.pipeBase().filter(a=>v==='ALL'?true:v==='ACTIVE'?this.isActive(a):a.status===v);
+  return v==='ACTIVE'?l.sort((a,b)=>order(a)-order(b)||t(a)-t(b)):l.sort((a,b)=>t(b)-t(a));
+ }
+ pipeEmpty(){const v=this.pipeView();return v==='ACTIVE'?'Aucune candidature en cours avec ces filtres.':v==='ALL'?'Aucune candidature avec ces filtres.':'Aucune candidature à l’étape « '+this.STEP_LABELS[v]+' ».'}
+ waitDays(a:any){return Math.max(0,Math.floor((Date.now()-new Date(a.createdAt).getTime())/86400000))}
+ waitLabel(a:any){const d=this.waitDays(a);return d===0?'reçue aujourd’hui':'en attente depuis '+d+' jour'+(d>1?'s':'')}
+ reject(a:any){if(confirm('Ne pas retenir la candidature de '+a.teacherName+' ? L’enseignant sera prévenu.'))this.applicationStatus(a,'REJECTED')}
+ /** Per-offer counts follow the changes made here. */
  recount(){
-  const j=this.jobs.find(x=>x.id===this.openJob);if(!j)return;
-  const c:{[k:string]:number}={};for(const a of this.applicants)c[a.status]=(c[a.status]||0)+1;
-  j.stageCounts=c;j.applicationsCount=this.applicants.length;
+  for(const j of this.jobs){if(!this.pipeJobs.has(j.id))continue;
+   const c:{[k:string]:number}={};let n=0;for(const a of this.pipe)if(a.jobId===j.id){c[a.status]=(c[a.status]||0)+1;n++}
+   j.stageCounts=c;j.applicationsCount=n}
  }
  /** Period filters of the lists (Cours, Demandes, Candidatures, Offres), applied on the loaded items. */
  ranges:{[k:string]:DateRange}={};
