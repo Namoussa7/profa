@@ -1454,3 +1454,4 @@ html:has(.dash-top),html:has(.dash-top) body{overflow-anchor:none}
  .pipe-list .app-row>.pipe-next{justify-content:flex-start}
  .pipe-list .app-row>.pipe-select{justify-self:start}
 }
+.notice.error-notice{background:var(--ko-50);border-color:#f4c4c6;color:#8a1f23}

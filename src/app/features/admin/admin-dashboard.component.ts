@@ -43,7 +43,8 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
    </div>
    @if(flash){<p class="success" role="status">{{flash}}</p>}
    @if(error){<p class="error" role="alert">{{error}}</p>}
-   @if(stats && !stats.mailEnabled){<p class="notice"><app-icon name="message" [size]="18"/> E-mails désactivés (MAIL_HOST non configuré sur Render) : les liens « mot de passe oublié » ne partent pas par e-mail. Utilisez « Lien de réinitialisation » pour les transmettre par WhatsApp ou SMS.</p>}
+   @if(stats?.mailError){<p class="notice error-notice" role="alert"><app-icon name="message" [size]="18"/> <span><b>Les e-mails ne partent pas.</b> {{stats.mailError}}@if(stats.mailErrorAt){ (dernier échec le {{stats.mailErrorAt|date:'d MMM, HH:mm'}})} Corrigez la variable sur Vercel (projet kalanlink-api) puis redéployez. En attendant, transmettez les liens par WhatsApp ou SMS.</span></p>}
+   @if(stats && !stats.mailEnabled){<p class="notice"><app-icon name="message" [size]="18"/> E-mails désactivés (MAIL_HOST non configuré sur Vercel) : les liens « mot de passe oublié » ne partent pas par e-mail. Utilisez « Lien de réinitialisation » pour les transmettre par WhatsApp ou SMS.</p>}
 
 
    @if(tab==='overview'&&stats){
@@ -393,7 +394,8 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
          <button class="btn full" [disabled]="busy||cf.invalid">Créer le compte</button>
        </form>
        } @else {
-         <div class="result-panel ok"><app-icon name="check" [size]="22"/><div><strong>Compte créé</strong><p>Transmettez ce lien pour que la personne définisse son mot de passe.</p></div></div>
+         <div class="result-panel ok"><app-icon name="check" [size]="22"/><div><strong>Compte créé</strong><p>@if(resetEmailed){Un e-mail lui a été envoyé avec ce lien. Vous pouvez aussi le transmettre vous-même.}@else{Transmettez ce lien pour que la personne définisse son mot de passe.}</p></div></div>
+         @if(mailError){<p class="error" role="alert">L’e-mail n’a pas pu être envoyé : {{mailError}}</p>}
          <ng-container *ngTemplateOutlet="linkBox"/>
        }
      }
@@ -420,6 +422,7 @@ const ENDPOINTS:{[k:string]:string}={users:'/api/v1/admin/users',teachers:'/api/
      @if(modal==='reset'){
        <h2>Lien de réinitialisation</h2>
        <p class="muted">Pour <b>{{target.firstName}} {{target.lastName}}</b> ({{target.email}}). Le lien est valable 60 minutes et ne sert qu’une fois.@if(resetEmailed){ Il a aussi été envoyé par e-mail.}</p>
+       @if(mailError){<p class="error" role="alert">L’e-mail n’a pas pu être envoyé : {{mailError}} Copiez le lien ci-dessous et transmettez-le par WhatsApp ou SMS.</p>}
        <ng-container *ngTemplateOutlet="linkBox"/>
      }
 
@@ -506,7 +509,7 @@ export class AdminDashboardComponent implements OnInit{
  states:{[k:string]:TabState}={};
  q='';roleFilter='';statusFilter='';teacherFilter='PENDING';docFilter='PENDING';
  flash='';error='';modal:string|null=null;modalError='';busy=false;
- target:any=null;form:any={};created=false;link='';copied=false;resetEmailed=false;confirmText='';reason='';teacherDocs:any[]=[];
+ target:any=null;form:any={};created=false;link='';copied=false;resetEmailed=false;mailError='';confirmText='';reason='';teacherDocs:any[]=[];
  private debounce:any;
 
  private route=inject(ActivatedRoute);
@@ -584,11 +587,11 @@ export class AdminDashboardComponent implements OnInit{
 
  // users
  toggleUser(u:any){this.act(`/api/v1/admin/users/${u.id}/enabled`,u.enabled?'Compte bloqué : la personne est déconnectée.':'Compte activé.',{enabled:!u.enabled})}
- openCreate(){this.form={role:'PARENT'};this.created=false;this.link='';this.copied=false;this.modalError='';this.modal='create'}
+ openCreate(){this.form={role:'PARENT'};this.created=false;this.resetEmailed=false;this.mailError='';this.link='';this.copied=false;this.modalError='';this.modal='create'}
  create(){
   this.busy=true;this.modalError='';
   this.api.post<any>('/api/v1/admin/users',this.form).subscribe({
-   next:r=>{this.busy=false;this.created=true;this.link=r.resetLink;this.target=r.user;this.refresh()},
+   next:r=>{this.busy=false;this.created=true;this.link=r.resetLink;this.target=r.user;this.noteMail(r);this.refresh()},
    error:e=>{this.busy=false;this.modalError=errorMessage(e)}});
  }
  openEdit(u:any){this.target=u;this.form={firstName:u.firstName,lastName:u.lastName,email:u.email,phone:u.phone||'',role:u.role};this.modalError='';this.modal='edit'}
@@ -609,9 +612,11 @@ export class AdminDashboardComponent implements OnInit{
   this.api.patch<any>(`/api/v1/admin/users/${this.target.id}/verified`,{},{verified:!this.target.verified}).subscribe({
    next:u=>{this.target=u;this.ok('Vérification mise à jour.');this.refresh()},error:e=>this.modalError=errorMessage(e)});
  }
+ /** emailed is true only when the mail server accepted the message; mailError says why it did not. */
+ noteMail(r:any){this.resetEmailed=!!r?.emailed;this.mailError=r?.mailError||'';if(this.stats&&this.mailError)this.stats={...this.stats,mailError:this.mailError,mailErrorAt:new Date().toISOString()};if(this.stats&&r?.emailed)this.stats={...this.stats,mailError:null}}
  resetLinkFor(u:any){
-  this.target=u;this.link='';this.copied=false;this.modalError='';this.modal='reset';
-  this.api.post<any>(`/api/v1/admin/users/${u.id}/reset-link`).subscribe({next:r=>{this.link=r.link;this.resetEmailed=r.emailed},error:e=>this.modalError=errorMessage(e)});
+  this.target=u;this.link='';this.copied=false;this.modalError='';this.resetEmailed=false;this.mailError='';this.modal='reset';
+  this.api.post<any>(`/api/v1/admin/users/${u.id}/reset-link`).subscribe({next:r=>{this.link=r.link;this.noteMail(r)},error:e=>this.modalError=errorMessage(e)});
  }
  askDelete(u:any){this.target=u;this.confirmText='';this.modalError='';this.modal='delete'}
  doDelete(){

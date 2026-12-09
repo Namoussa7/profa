@@ -49,9 +49,29 @@ public class MailService {
         return sender != null;
     }
 
-    /** Sent before the response: on Vercel the container is paused once the response is out, so a background send could be lost. */
-    public void send(String to, String subject, String text) {
-        if (sender == null) return;
+    /** Last failure seen by this instance (shown to admins), cleared by the next successful send. */
+    private volatile String lastError;
+    private volatile java.time.Instant lastErrorAt;
+
+    public String lastError() { return lastError; }
+    public java.time.Instant lastErrorAt() { return lastErrorAt; }
+
+    /** Plain-language reason for the admin screen; the technical message stays in the logs. */
+    static String explain(Exception e) {
+        String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        if (m.contains("authentication") || m.contains("535") || m.contains("username and password"))
+            return "Le serveur d'e-mail refuse l'identifiant ou le mot de passe (MAIL_USERNAME / MAIL_PASSWORD). Avec Gmail, utilisez un mot de passe d'application.";
+        if (m.contains("timed out") || m.contains("timeout") || m.contains("connect"))
+            return "Le serveur d'e-mail ne répond pas (MAIL_HOST / MAIL_PORT).";
+        if (m.contains("sender") || m.contains("from"))
+            return "L'adresse d'expédition est refusée (MAIL_FROM doit être l'adresse du compte).";
+        return "L'envoi a échoué : " + e.getMessage();
+    }
+
+    /** Sent before the response: on Vercel the container is paused once the response is out, so a background send could be lost.
+     *  Returns true only when the server accepted the message. */
+    public boolean send(String to, String subject, String text) {
+        if (sender == null) return false;
         try {
             SimpleMailMessage m = new SimpleMailMessage();
             m.setFrom(from);
@@ -59,8 +79,12 @@ public class MailService {
             m.setSubject(subject);
             m.setText(text);
             sender.send(m);
+            lastError = null; lastErrorAt = null;
+            return true;
         } catch (Exception e) {
             log.warn("[KALANLINK] Échec d'envoi d'e-mail à {} : {}", to, e.getMessage());
+            lastError = explain(e); lastErrorAt = java.time.Instant.now();
+            return false;
         }
     }
 }
